@@ -6,12 +6,12 @@
 - Add JSONL recovery reader: complete newline-terminated records are parsed; a torn final unterminated record is ignored; malformed complete records fail loudly.
 - Move manifests out of the generated dataset to a configurable per-user manifest directory under LocalApplicationData by default.
 - Add a controlled child-process termination smoke test and manifest-tail recovery tests.
-- --allow-disk-full now bypasses only the initial estimate/minimum reserve. Runtime checks remain active before each file and each 1 MiB write, stopping if the next write would exceed available space.
+- --allow-disk-full bypasses the preflight estimate and abort threshold for this job only; free space is still sampled before each file and each 1 MiB write chunk, with a manifest warning, but generation continues until the filesystem rejects a write. This preserves deliberate disk-full testing without silently disabling monitoring.
 - Add a machine-wide Windows mutex ACL for authenticated cross-session/elevation access; translate access-denied cases to actionable errors. Cross-session/elevation behavior still requires Windows manual verification.
 - Move INI to per-user application configuration storage; create missing file, reject empty/truncated files, include filename/key/line in parse errors, and permit an unused empty LanguageFile when external localization is disabled.
 - Add configurable ManifestDirectory to INI and persist manifests outside the tested target volume by default.
 - Add english.lng resource and line-numbered validation; use Cancelled key and report user-facing errors without stack traces.
-- Add cross-process mutex, INI/LNG corruption, runtime space guard (including a mid-job failure after override), manifest truncation and process-kill tests.
+- Add cross-process mutex, INI/LNG corruption, runtime space guard (mid-job abort in safe mode and monitored continuation in explicit disk-full mode), manifest truncation and process-kill tests.
 - Windows CI compile succeeded after ACL namespace correction; smoke harness initially exposed a top-level return-path compile error, now corrected. Smoke caught a missing malformed-LNG test fixture line; fixture corrected. Full smoke result pending. No large-scale manual testing yet. The CI smoke includes a real child-process kill, a cross-process mutex probe, torn JSONL-tail recovery, malformed INI/LNG and runtime free-space predicate checks.
 
 ## 0.1.0-dev.3 — 2026-12-29

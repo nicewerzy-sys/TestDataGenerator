@@ -246,13 +246,32 @@ public static class Generator
             var buffer = new byte[BufferSize];
             var drive = new DriveInfo(Path.GetPathRoot(root)!);
             Func<long> getAvailableSpace = availableSpaceProvider ?? (() => drive.AvailableFreeSpace);
-            long runtimeReserve = allowFull ? 0 : settings.MinimumFreeBytes;
+            bool spaceWarningWritten = false;
+            void CheckSpace(long nextWrite)
+            {
+                long available = getAvailableSpace();
+                if (allowFull)
+                {
+                    if (!spaceWarningWritten && (available < settings.MinimumFreeBytes || available < nextWrite))
+                    {
+                        Record(manifest, new { type = "space-warning", availableBytes = available,
+                            minimumFreeBytes = settings.MinimumFreeBytes, nextWriteBytes = nextWrite,
+                            time = Stamp(), overrideEnabled = true });
+                        manifest.Flush();
+                        if (settings.ForceDiskFlush) manifestStream.Flush(true);
+                        spaceWarningWritten = true;
+                    }
+                    return;
+                }
+                if (!HasWriteRoom(available, nextWrite, settings.MinimumFreeBytes))
+                    throw new SpaceException(available, checked(nextWrite + settings.MinimumFreeBytes));
+            }
             var manifestWatch = Stopwatch.StartNew();
 
             foreach (var item in Plan(job))
             {
                 token.ThrowIfCancellationRequested();
-                EnsureWriteRoom(getAvailableSpace, 4096, runtimeReserve);
+                CheckSpace(4096);
                 string path = Path.Combine(data, item.Path.Replace('/', Path.DirectorySeparatorChar));
                 string directory = Path.GetDirectoryName(path)!;
                 CheckAncestors(directory);
@@ -267,7 +286,7 @@ public static class Generator
                     {
                         token.ThrowIfCancellationRequested();
                         int count = (int)Math.Min(buffer.Length, item.Size - position);
-                        EnsureWriteRoom(getAvailableSpace, count, runtimeReserve);
+                        CheckSpace(count);
                         Fill(buffer.AsSpan(0, count), job.Seed, item.Group, item.Index, position,
                             job.Groups[item.Group].Content);
                         stream.Write(buffer, 0, count);

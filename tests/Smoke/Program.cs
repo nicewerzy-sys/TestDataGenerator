@@ -166,7 +166,7 @@ try
         try
         {
             Generator.RunWithSpaceProvider(runtimeJob, null, default,
-                new Settings(false, 0, false, "", runtimeManifests), true,
+                new Settings(false, 0, false, "", runtimeManifests), false,
                 () => Interlocked.Increment(ref probes) <= 2 ? long.MaxValue : 0);
         }
         catch (SpaceException) { runtimeStopped = true; }
@@ -181,6 +181,29 @@ try
     {
         if (Directory.Exists(runtimeRoot)) Directory.Delete(runtimeRoot, true);
         if (Directory.Exists(runtimeManifests)) Directory.Delete(runtimeManifests, true);
+    }
+
+    var overrideRoot = root + "-override";
+    var overrideManifests = manifests + "-override";
+    try
+    {
+        int probes = 0;
+        var overrideJob = new Job(overrideRoot, 78, [new(1, 4096, 4096, ContentKind.Random, TreeKind.Flat)]);
+        string overrideManifest = Generator.RunWithSpaceProvider(overrideJob, null, default,
+            new Settings(false, 0, false, "", overrideManifests), true,
+            () => { Interlocked.Increment(ref probes); return 0; });
+        var overrideRecords = ManifestReader.ReadCompleteRecords(overrideManifest).ToList();
+        Check(probes >= 2, "Override mode continues monitoring free space");
+        Check(overrideRecords.Any(r => r.RootElement.GetProperty("type").GetString() == "space-warning"),
+            "Override mode records low-space warning");
+        Check(overrideRecords.Last().RootElement.GetProperty("status").GetString() == "complete",
+            "Override mode allows generation to proceed while free space is monitored");
+        foreach (var record in overrideRecords) record.Dispose();
+    }
+    finally
+    {
+        if (Directory.Exists(overrideRoot)) Directory.Delete(overrideRoot, true);
+        if (Directory.Exists(overrideManifests)) Directory.Delete(overrideManifests, true);
     }
 
     var crashRoot = root + "-crash";
