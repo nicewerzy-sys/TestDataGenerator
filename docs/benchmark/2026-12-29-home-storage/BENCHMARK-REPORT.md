@@ -466,7 +466,7 @@ When returning to this project after months:
 
 1. Read this report, `CLAUDE-REVIEW.md`, and `RESUME-GUIDE.md`.
 2. Read `TESTING-DEV5-2026-12-29.md` for the separate work-PC session.
-3. Check out the frozen source commit `75b4f86838b0e261621ef160610a5a023bfb2a90` (or the preserved baseline branch if available).
+3. Use the GitHub branch `baseline/0.1.0-dev.5`, which points to the frozen source commit `75b4f86838b0e261621ef160610a5a023bfb2a90`, or check out that commit SHA directly.
 4. Do not treat the later documentation commits as source changes; verify `src/TestDataGenerator.Core/Generator.cs` blob SHA `efcd778985c232fb3c6ff56dcb3c4026e5be5487`.
 5. Preserve the existing generated datasets and manifests if they are still needed; do not regenerate just to recover benchmark context.
 6. If raw manifests are to be archived, copy the ten files listed in `manifest-inventory.csv` from `%LOCALAPPDATA%\TestDataGenerator\Manifests` into a separately documented evidence bundle.

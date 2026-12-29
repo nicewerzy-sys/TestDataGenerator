@@ -11,6 +11,7 @@ TestDataGenerator is a deterministic synthetic file-dataset generator with a JSO
 The `0.1.0-dev.5` source baseline is intentionally frozen. No generator source changes, multithreading, or feature work are planned until a concrete defect or requirement justifies reopening development.
 
 - Tested source commit: `75b4f86838b0e261621ef160610a5a023bfb2a90`
+- Pinned GitHub baseline branch: [`baseline/0.1.0-dev.5`](https://github.com/nicewerzy-sys/TestDataGenerator/tree/baseline/0.1.0-dev.5)
 - `Generator.cs` blob SHA: `efcd778985c232fb3c6ff56dcb3c4026e5be5487`
 - Windows and Ubuntu CI passed on dev.5: [workflow run 52519716057](https://github.com/nicewerzy-sys/TestDataGenerator/actions/runs/52519716057)
 - Work-PC manual tests: [`TESTING-DEV5-2026-12-29.md`](TESTING-DEV5-2026-12-29.md)

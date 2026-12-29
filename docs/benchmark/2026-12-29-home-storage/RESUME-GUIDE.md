@@ -25,7 +25,7 @@ This file is intended to let a future session resume the project after a long pa
 ## Preserve the baseline
 
 Do not silently change `0.1.0-dev.5`. Before any future generator work:
-- check out the exact tested source commit above;
+- use the GitHub branch `baseline/0.1.0-dev.5`, which points directly to the exact tested source commit above (or check out the commit SHA directly);
 - verify `src/TestDataGenerator.Core/Generator.cs` has blob SHA `efcd778985c232fb3c6ff56dcb3c4026e5be5487`;
 - distinguish source commits from documentation-only commits;
 - create a new development branch and version/increment for new code;
