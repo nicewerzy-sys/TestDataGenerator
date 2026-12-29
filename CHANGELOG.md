@@ -9,7 +9,7 @@ Unreleased engineering revision, based on independent review.
 - Refuse potentially incompatible full paths before creating data. Explicit long-path mode and safe cleanup remain pending.
 - Retain ancestor checks rather than cache stale safety decisions. No claim of protection against concurrent external directory replacement.
 - GUI, full CLI, permissions, cleanup, Local Dataset and SSD diagnostics remain pending.
-- CI and performance of this revision require verification.
+- Add independent AES golden digest (Python cryptography), golden first path/size, >1 MiB file, manifest replay, missing fields, cancellation and finally cleanup tests. CI and performance of this revision require verification.
 
 ## 0.1.0-dev.1 — 2026-12-29
 Initial sequential synthetic core, JSON scenario CLI, manifests and smoke CI. Reviewer reported successful Linux and Windows smoke; Random ~34 s/GiB, Mixed ~35 s/GiB, Zero ~1.2 s/GiB on review machine. Findings: slow generator, buffered intent, enum mismatch, missing required fields, excessive disk estimate, missing golden vectors and cancellation coverage.
