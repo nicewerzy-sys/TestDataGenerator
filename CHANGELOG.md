@@ -6,7 +6,7 @@
 - Open existing Windows mutex with Synchronize | Modify when Create requests excessive rights; distinguish actual contention from access failure using a dedicated exception. Test exact refusal reason and acquisition after release.
 - Reject a manifest directory equal to or nested inside the dataset root before creating directories; reject reparse-point ancestors.
 - Warn in CLI and record a header flag when explicit disk-full mode may share a volume with the manifest. Volume comparison is best effort, not physical-disk identification.
-- No algorithm or disk-full policy changes. Windows elevated/cross-session tests and physical HDD benchmarks remain pending. CI for this revision pending.
+- No algorithm or disk-full policy changes. Windows and Ubuntu CI passed (run 52519716057). Manual Windows UAC contention passed in both directions; cross-user sessions and physical HDD benchmarks remain pending. See TESTING-DEV5-2026-12-29.md for the work-machine session. No generator source changes in the documentation follow-up.
 
 
 ## 0.1.0-dev.4 — 2026-12-29
