@@ -57,7 +57,7 @@ catch (OperationCanceledException)
     Console.Error.WriteLine(language["Cancelled"]);
     return 3;
 }
-catch (IOException ex) when (ex.Message == "TestDataGenerator is already running.")
+catch (IOException ex) when (ex.Message.Contains("already running", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("application-wide mutex", StringComparison.OrdinalIgnoreCase))
 {
     Console.Error.WriteLine(language["AlreadyRunning"]);
     return 4;

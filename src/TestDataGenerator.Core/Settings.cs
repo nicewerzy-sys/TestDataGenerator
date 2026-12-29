@@ -180,7 +180,7 @@ public sealed class InstanceLease : IDisposable
             if (OperatingSystem.IsWindows())
             {
                 var security = new MutexSecurity();
-                var everyone = new SecurityIdentifier(WellKnownSidType.WorldSid, null);
+                var everyone = new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null);
                 security.AddAccessRule(new MutexAccessRule(everyone,
                     MutexRights.Synchronize | MutexRights.Modify, AccessControlType.Allow));
                 created = MutexAcl.Create(false, name, out _, security);
