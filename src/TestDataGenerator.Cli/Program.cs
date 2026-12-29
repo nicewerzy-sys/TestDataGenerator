@@ -39,6 +39,7 @@ try
         if (!string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase)) return 3;
         cts.Token.ThrowIfCancellationRequested();
         allowFull = true;
+        Console.Error.WriteLine(language["OverrideWarning"]);
         root = Generator.ValidateOutput(job, plan, settings, true);
     }
 

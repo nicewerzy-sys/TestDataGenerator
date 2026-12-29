@@ -1,11 +1,15 @@
-name: Windows smoke
+name: Cross-platform smoke
 on:
   push:
     branches: [development]
   pull_request:
 jobs:
   smoke:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
