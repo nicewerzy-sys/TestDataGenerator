@@ -5,6 +5,22 @@ using TestDataGenerator.Core;
 static void Check(bool value, string msg) { if (!value) throw new Exception(msg); }
 var root = Path.Combine(Path.GetTempPath(), "TDG-smoke-" + Guid.NewGuid().ToString("N"));
 try {
+Check(Generator.NeedsSpaceOverride(100,91,10),"Space guard");
+Check(!Generator.NeedsSpaceOverride(100,90,10),"Space boundary");
+var ini=root+".ini";
+try {
+    Settings.Save(ini,new Settings(true,64));
+    Check(Settings.Load(ini)==new Settings(true,64),"INI roundtrip");
+    File.AppendAllText(ini,"Unknown=true\n");
+    bool invalid=false;
+    try { Settings.Load(ini); } catch(FormatException) { invalid=true; }
+    Check(invalid,"Invalid INI");
+} finally { if(File.Exists(ini)) File.Delete(ini); }
+using (var lease=InstanceLease.Acquire())
+{
+    bool refusedOther=Task.Run(()=>{try{using var other=InstanceLease.Acquire();return false;}catch(IOException){return true;}}).GetAwaiter().GetResult();
+    Check(refusedOther,"Instance guard");
+}
 var job = new Job(root, 42, [new(10, 0, 4096, ContentKind.Random, TreeKind.Branch, true), new(3, 32, 32, ContentKind.Mixed, TreeKind.Deep, false, true), new(1,1048593,1048593,ContentKind.Random,TreeKind.Flat)]);
 var a = new byte[127]; var b = new byte[127];
 Generator.Fill(a, 42, 0, 0, 0, ContentKind.Random);

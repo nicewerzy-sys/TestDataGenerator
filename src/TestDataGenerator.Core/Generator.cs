@@ -30,7 +30,7 @@ public static class JobJson
 public static class Generator
 {
     public const string Algorithm = "aes256-ctr-le-v1";
-    public const string Version = "0.1.0-dev.2";
+    public const string Version = "0.1.0-dev.3";
     const int BufferSize = 1024 * 1024;
     static readonly string[] Names = ["Ёжик", "Їжак_Єнот_Ґанок_Історія", "Größe", "测试", "テスト", "테스트", "ملف", "בדיקה", "📁", "e\u0301"];
 
@@ -116,7 +116,7 @@ public static class Generator
                 throw new IOException("Reparse point not supported in output path: " + d.FullName);
     }
 
-    public static string ValidateOutput(Job job, Preview preview)
+    public static string ValidateOutput(Job job, Preview preview, Settings? settings = null, bool allowFull = false)
     {
         if (!Path.IsPathFullyQualified(job.Output)) throw new ArgumentException("Use an absolute output path.");
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(job.Output));
@@ -127,12 +127,15 @@ public static class Generator
         var drive = new DriveInfo(Path.GetPathRoot(root)!);
         if (drive.DriveType != DriveType.Fixed && drive.DriveType != DriveType.Removable)
             throw new IOException("Only local fixed/removable volumes supported in this build.");
-        if (drive.AvailableFreeSpace < preview.ConservativeBytes) throw new IOException("Insufficient estimated free space.");
+        if (!allowFull && NeedsSpaceOverride(drive.AvailableFreeSpace, preview.ConservativeBytes, (settings ?? Settings.Default).MinimumFreeBytes)) throw new SpaceException(drive.AvailableFreeSpace, preview.ConservativeBytes);
         if (drive.DriveFormat.Equals("FAT32", StringComparison.OrdinalIgnoreCase) &&
             job.Groups.Any(g => g.Max > uint.MaxValue || (g.Boundary && g.Max >= uint.MaxValue)))
             throw new IOException("FAT32 file size limit exceeded.");
         return root;
     }
+
+    public static bool NeedsSpaceOverride(long available, long estimate, long minimum) =>
+        available < minimum || estimate > available - minimum;
 
     // AES-256 ECB over explicit 128-bit counter blocks implements CTR.
     // Key = SHA256(seed LE64 || group LE32 || index LE64).
@@ -188,24 +191,28 @@ public static class Generator
         w.WriteLine(JsonSerializer.Serialize(value, JobJson.Options));
     }
 
-    public static void Run(Job original, Action<Progress>? progress, CancellationToken token)
+    public static void Run(Job original, Action<Progress>? progress, CancellationToken token, Settings? settings = null, bool allowFull = false, string[]? command = null)
     {
         ArgumentNullException.ThrowIfNull(original);
         if (original.Groups is null) throw new ArgumentException("Groups required.");
         var job = original with { Groups = original.Groups.ToArray() };
         var preview = Inspect(job, token);
-        var root = ValidateOutput(job, preview);
+        settings ??= Settings.Default;
+        var root = ValidateOutput(job, preview, settings, allowFull);
+        var drive = new DriveInfo(Path.GetPathRoot(root)!);
         token.ThrowIfCancellationRequested();
         // Never overwrite. The root must be exclusively controlled by the operator during a run.
         Directory.CreateDirectory(root);
         using var manifest = new StreamWriter(new FileStream(Path.Combine(root, "manifest.jsonl"), FileMode.CreateNew, FileAccess.Write, FileShare.Read), new UTF8Encoding(false));
         var watch = Stopwatch.StartNew();
-        Record(manifest, new { type = "header", status = "incomplete", version = Version, algorithm = Algorithm, started = Stamp(), job, preview });
+        Record(manifest, new { type = "header", status = "incomplete", version = Version, algorithm = Algorithm, started = Stamp(), job, preview, settings, allowFull, command });
         manifest.Flush();
+        if (settings.ForceDiskFlush) ((FileStream)manifest.BaseStream).Flush(true);
         long files = 0, bytes = 0;
         try
         {
             var buffer = new byte[BufferSize];
+            var spaceWatch = Stopwatch.StartNew();
             var data = Path.Combine(root, "data");
             Directory.CreateDirectory(data);
             foreach (var item in Plan(job))
@@ -217,9 +224,13 @@ public static class Generator
                 Directory.CreateDirectory(dir);
                 var started = Stamp();
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                // Record intent before writing, so a failed run identifies a potential partial file.
-                Record(manifest, new { type = "intent", path = item.Path, size = item.Size, started });
-                manifest.Flush();
+                // The flushed header contains the deterministic expected plan.
+                if (!allowFull && (files == 0 || spaceWatch.ElapsedMilliseconds >= 250))
+                {
+                    if (NeedsSpaceOverride(drive.AvailableFreeSpace, item.Size, settings.MinimumFreeBytes))
+                        throw new IOException("Free-space safeguard reached.");
+                    spaceWatch.Restart();
+                }
                 using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize, FileOptions.SequentialScan))
                 {
                     long pos = 0;
@@ -228,20 +239,28 @@ public static class Generator
                         token.ThrowIfCancellationRequested();
                         int n = (int)Math.Min(buffer.Length, item.Size - pos);
                         Fill(buffer.AsSpan(0, n), job.Seed, item.Group, item.Index, pos, job.Groups[item.Group].Content);
+                        if (!allowFull && spaceWatch.ElapsedMilliseconds >= 250)
+                        {
+                            if (NeedsSpaceOverride(drive.AvailableFreeSpace, n, settings.MinimumFreeBytes))
+                                throw new IOException("Free-space safeguard reached.");
+                            spaceWatch.Restart();
+                        }
                         stream.Write(buffer, 0, n);
                         hash.AppendData(buffer, 0, n);
                         pos += n;
                     }
-                    stream.Flush();
+                    stream.Flush(settings.ForceDiskFlush);
                 }
                 files++; bytes = checked(bytes + item.Size);
                 Record(manifest, new { type = "file", path = item.Path, size = item.Size, sha256 = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant(), started, ended = Stamp() });
-                manifest.Flush();
+                if (settings.ForceDiskFlush || files % 256 == 0 || spaceWatch.ElapsedMilliseconds >= 250) manifest.Flush();
+                if (settings.ForceDiskFlush) ((FileStream)manifest.BaseStream).Flush(true);
                 progress?.Invoke(new(files, bytes));
             }
             token.ThrowIfCancellationRequested();
             Record(manifest, new { type = "footer", status = "complete", files, bytes, ended = Stamp(), elapsedMs = watch.ElapsedMilliseconds });
             manifest.Flush();
+            if (settings.ForceDiskFlush) ((FileStream)manifest.BaseStream).Flush(true);
         }
         catch (Exception ex)
         {

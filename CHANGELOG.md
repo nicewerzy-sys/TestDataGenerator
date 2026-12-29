@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-dev.3 — 2026-12-29
+- Shared INI with atomic replacement, safe defaults and strict validation; snapshot settings and CLI arguments in manifest.
+- Machine-wide Windows mutex for CLI; GUI will use the same lease. Cross-user/elevated behavior requires testing; non-Windows development mutex is not a machine-wide guarantee.
+- Optional forced disk flushing; default batched completion records and deterministic plan header, no per-file intent. No power-loss guarantee. Manifest still resides beside data pending SSD manifest routing.
+- Free-space reserve and periodic checks, job-only interactive/explicit override. No physical reservation. Threshold is advisory between checks, not a hard quota.
+- Initial external language loader for CLI messages; full extraction of messages and GUI controls pending.
+- Added INI, space guard and mutex smoke checks; CI pending. dev.2 Windows CI passed.
+
+
 ## 0.1.0-dev.2 — 2026-12-29
 Unreleased engineering revision, based on independent review. 
 - Replace SHA256-per-32-byte generation with batched AES-256 counter stream. SHA-256 remains the file digest. Intentional incompatibility with dev.1 synthetic bytes.
