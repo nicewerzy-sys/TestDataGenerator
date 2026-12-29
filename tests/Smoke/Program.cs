@@ -178,6 +178,7 @@ try
     foreach (var record in crashRecords) record.Dispose();
 
     Console.WriteLine("Smoke checks passed.");
+    return 0;
 }
 finally
 {
