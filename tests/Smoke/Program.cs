@@ -74,7 +74,7 @@ try
     string? warning = null;
     var fallback = Language.Load(languageSettings, message => warning = message);
     Check(fallback["Cancelled"] == Language.BuiltIn["Cancelled"] && warning is not null && warning.Contains("missing keys"), "Malformed LNG fallback");
-    File.WriteAllText(languageSettings.LanguageFile, "Usage=Good\nComplete=Good\n");
+    File.WriteAllText(languageSettings.LanguageFile, "Usage=Good\nComplete=Good\nUnknown=Bad\n");
     warning = null;
     Language.Load(languageSettings, message => warning = message);
     Check(warning is not null && warning.Contains("line"), "LNG validation reports line or missing-key diagnostic");
