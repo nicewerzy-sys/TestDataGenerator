@@ -4,19 +4,33 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Runtime.InteropServices;
 
 namespace TestDataGenerator.Core;
 
 public enum ContentKind { Random, Mixed, Repeat, Zero }
 public enum TreeKind { Flat, Branch, Deep }
-public sealed record Group(long Count, long Min, long Max, ContentKind Content, TreeKind Tree, bool Unicode = false, bool Boundary = false);
-public sealed record Job(string Output, ulong Seed, IReadOnlyList<Group> Groups);
+public sealed record Group([property: JsonRequired] long Count, [property: JsonRequired] long Min, [property: JsonRequired] long Max, [property: JsonRequired] ContentKind Content, [property: JsonRequired] TreeKind Tree, bool Unicode = false, bool Boundary = false);
+public sealed record Job([property: JsonRequired] string Output, [property: JsonRequired] ulong Seed, [property: JsonRequired] IReadOnlyList<Group> Groups);
 public sealed record Preview(long Files, long Bytes, long ConservativeBytes);
 public sealed record Progress(long Files, long Bytes);
+public static class JobJson
+{
+    public static JsonSerializerOptions Options { get; } = Create();
+    static JsonSerializerOptions Create()
+    {
+        var o = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
+        o.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+        o.MakeReadOnly(populateMissingResolver: true);
+        return o;
+    }
+    public static Job Parse(string json) => JsonSerializer.Deserialize<Job>(json, Options) ?? throw new JsonException("Empty job.");
+}
 public static class Generator
 {
-    public const string Algorithm = "sha256-counter-le-v1";
-    public const string Version = "0.1.0-dev.1";
+    public const string Algorithm = "aes256-ctr-le-v1";
+    public const string Version = "0.1.0-dev.2";
     const int BufferSize = 1024 * 1024;
     static readonly string[] Names = ["Ёжик", "Їжак_Єнот_Ґанок_Історія", "Größe", "测试", "テスト", "테스트", "ملف", "בדיקה", "📁", "e\u0301"];
 
@@ -52,11 +66,15 @@ public static class Generator
 
     public static Preview Inspect(Job job, CancellationToken token = default)
     {
-        if (job.Groups.Count == 0) throw new ArgumentException("At least one group required.");
+        ArgumentNullException.ThrowIfNull(job);
+        if (string.IsNullOrWhiteSpace(job.Output)) throw new ArgumentException("Output required.");
+        if (job.Groups is null || job.Groups.Count == 0) throw new ArgumentException("At least one group required.");
         long files = 0, bytes = 0, reserve = 0;
+        long cluster = AllocationUnit(job.Output);
+        string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(job.Output));
         foreach (var g in job.Groups)
         {
-            if (g.Count <= 0 || g.Min < 0 || g.Max < g.Min || !Enum.IsDefined(g.Content) || !Enum.IsDefined(g.Tree))
+            if (g is null || g.Count <= 0 || g.Min < 0 || g.Max < g.Min || !Enum.IsDefined(g.Content) || !Enum.IsDefined(g.Tree))
                 throw new ArgumentException("Invalid group.");
             if (g.Boundary && (g.Count != 3 || g.Min != g.Max || g.Min < 1 || g.Min == long.MaxValue))
                 throw new ArgumentException("Boundary requires exactly three files and one positive size.");
@@ -67,9 +85,28 @@ public static class Generator
             token.ThrowIfCancellationRequested();
             bytes = checked(bytes + item.Size);
             // Conservative allowance, not a guarantee of filesystem allocation.
-            reserve = checked(reserve + item.Size + 65536 + 8192);
+            long allocated = checked((item.Size / cluster + (item.Size % cluster == 0 ? 0 : 1)) * cluster);
+            // Data allocation plus estimated directory, file and manifest overhead.
+            reserve = checked(reserve + allocated + 4096);
+            string full = Path.Combine(root, "data", item.Path.Replace('/', Path.DirectorySeparatorChar));
+            if (full.Length >= 260 || Path.GetDirectoryName(full)!.Length >= 248)
+                throw new IOException("Long path mode is not implemented; refused: " + full);
         }
-        return new(files, bytes, reserve);
+        return new(files, bytes, checked(reserve + reserve / 20 + 1048576));
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool GetDiskFreeSpaceW(string root, out uint sectors, out uint bytes, out uint free, out uint total);
+
+    static long AllocationUnit(string output)
+    {
+        if (!Path.IsPathFullyQualified(output)) throw new ArgumentException("Use an absolute output path.");
+        if (!OperatingSystem.IsWindows()) return 4096; // Explicit estimate for portable development tests.
+        string root = Path.GetPathRoot(Path.GetFullPath(output))!;
+        if (!GetDiskFreeSpaceW(root, out uint sectors, out uint bytes, out _, out _) || sectors == 0 || bytes == 0)
+            throw new IOException("Cannot query allocation unit.", new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()));
+        return checked((long)sectors * bytes);
     }
 
     static void CheckAncestors(string path)
@@ -97,40 +134,64 @@ public static class Generator
         return root;
     }
 
-    // Hash counter stream, explicit little-endian fields. Buffer boundaries do not change bytes.
+    // AES-256 ECB over explicit 128-bit counter blocks implements CTR.
+    // Key = SHA256(seed LE64 || group LE32 || index LE64).
+    // Counter = block index LE64 || zero LE64. No cryptographic security claim.
     public static void Fill(Span<byte> output, ulong seed, int group, long index, long offset, ContentKind kind)
     {
         if (offset < 0) throw new ArgumentOutOfRangeException(nameof(offset));
+        if (output.IsEmpty) return;
+        _ = checked(offset + output.Length - 1);
         if (kind == ContentKind.Zero) { output.Clear(); return; }
         if (kind == ContentKind.Repeat) { output.Fill(0x41); return; }
-        Span<byte> input = stackalloc byte[28];
-        BinaryPrimitives.WriteUInt64LittleEndian(input, seed);
-        BinaryPrimitives.WriteInt32LittleEndian(input[8..], group);
-        BinaryPrimitives.WriteInt64LittleEndian(input[12..], index);
-        Span<byte> hash = stackalloc byte[32];
+        if (kind != ContentKind.Random && kind != ContentKind.Mixed) throw new ArgumentOutOfRangeException(nameof(kind));
+        Span<byte> material = stackalloc byte[20];
+        BinaryPrimitives.WriteUInt64LittleEndian(material, seed);
+        BinaryPrimitives.WriteInt32LittleEndian(material[8..], group);
+        BinaryPrimitives.WriteInt64LittleEndian(material[12..], index);
+        using var aes = Aes.Create();
+        aes.Key = SHA256.HashData(material);
+        const int batch = 16384;
+        Span<byte> counters = stackalloc byte[batch];
+        Span<byte> encrypted = stackalloc byte[batch];
         int written = 0;
         while (written < output.Length)
         {
             long pos = checked(offset + written);
-            BinaryPrimitives.WriteInt64LittleEndian(input[20..], pos / 32);
-            SHA256.HashData(input, hash);
-            int start = (int)(pos % 32);
-            int count = Math.Min(32 - start, output.Length - written);
-            hash.Slice(start, count).CopyTo(output[written..]);
+            int skip = (int)(pos % 16);
+            int take = Math.Min(batch - skip, output.Length - written);
+            int blocks = (skip + take + 15) / 16;
+            var input = counters[..(blocks * 16)];
+            input.Clear();
+            for (int i = 0; i < blocks; i++)
+                BinaryPrimitives.WriteInt64LittleEndian(input[(i * 16)..], pos / 16 + i);
+            aes.EncryptEcb(input, encrypted[..input.Length], PaddingMode.None);
+            encrypted.Slice(skip, take).CopyTo(output[written..]);
             if (kind == ContentKind.Mixed)
-                for (int k = 0; k < count; k++) if ((pos + k) % 4096 < 3072) output[written + k] = 0x41;
-            written += count;
+            {
+                int k = 0;
+                while (k < take)
+                {
+                    int phase = (int)((pos + k) % 4096);
+                    int n = Math.Min(take - k, phase < 3072 ? 3072 - phase : 4096 - phase);
+                    if (phase < 3072) output.Slice(written + k, n).Fill(0x41);
+                    k += n;
+                }
+            }
+            written += take;
         }
     }
 
     static string Stamp() => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
     static void Record(StreamWriter w, object value)
     {
-        w.WriteLine(JsonSerializer.Serialize(value));
+        w.WriteLine(JsonSerializer.Serialize(value, JobJson.Options));
     }
 
     public static void Run(Job original, Action<Progress>? progress, CancellationToken token)
     {
+        ArgumentNullException.ThrowIfNull(original);
+        if (original.Groups is null) throw new ArgumentException("Groups required.");
         var job = original with { Groups = original.Groups.ToArray() };
         var preview = Inspect(job, token);
         var root = ValidateOutput(job, preview);
@@ -158,6 +219,7 @@ public static class Generator
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 // Record intent before writing, so a failed run identifies a potential partial file.
                 Record(manifest, new { type = "intent", path = item.Path, size = item.Size, started });
+                manifest.Flush();
                 using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize, FileOptions.SequentialScan))
                 {
                     long pos = 0;
@@ -174,7 +236,7 @@ public static class Generator
                 }
                 files++; bytes = checked(bytes + item.Size);
                 Record(manifest, new { type = "file", path = item.Path, size = item.Size, sha256 = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant(), started, ended = Stamp() });
-                if (files % 256 == 0) manifest.Flush();
+                manifest.Flush();
                 progress?.Invoke(new(files, bytes));
             }
             token.ThrowIfCancellationRequested();

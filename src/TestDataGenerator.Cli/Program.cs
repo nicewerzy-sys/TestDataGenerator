@@ -11,9 +11,7 @@ using var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
 try
 {
-    var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
-    options.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
-    var job = JsonSerializer.Deserialize<Job>(File.ReadAllText(args[1]), options) ?? throw new ArgumentException("Empty job.");
+    var job = JobJson.Parse(File.ReadAllText(args[1]));
     var plan = Generator.Inspect(job, cts.Token);
     var root = Generator.ValidateOutput(job, plan);
     Console.WriteLine(JsonSerializer.Serialize(new { root, plan }));
