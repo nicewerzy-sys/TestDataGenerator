@@ -156,6 +156,33 @@ try
     }
     finally { if (Directory.Exists(cancelRoot)) Directory.Delete(cancelRoot, true); }
 
+    var runtimeRoot = root + "-runtime";
+    var runtimeManifests = manifests + "-runtime";
+    try
+    {
+        int probes = 0;
+        bool runtimeStopped = false;
+        var runtimeJob = new Job(runtimeRoot, 77, [new(2, 4096, 4096, ContentKind.Random, TreeKind.Flat)]);
+        try
+        {
+            Generator.RunWithSpaceProvider(runtimeJob, null, default,
+                new Settings(false, 0, false, "", runtimeManifests), true,
+                () => Interlocked.Increment(ref probes) <= 2 ? long.MaxValue : 0);
+        }
+        catch (SpaceException) { runtimeStopped = true; }
+        Check(runtimeStopped, "Runtime free-space protection remains active after override");
+        string runtimeManifest = Directory.GetFiles(runtimeManifests, "*.jsonl").Single();
+        using var runtimeFooter = ManifestReader.ReadCompleteRecords(runtimeManifest).Last();
+        Check(runtimeFooter.RootElement.GetProperty("status").GetString() == "incomplete", "Runtime space failure marks dataset incomplete");
+        Check(Directory.GetFiles(Path.Combine(runtimeRoot, "data"), "*.bin", SearchOption.AllDirectories).Length == 1,
+            "Runtime space failure stops before the next file");
+    }
+    finally
+    {
+        if (Directory.Exists(runtimeRoot)) Directory.Delete(runtimeRoot, true);
+        if (Directory.Exists(runtimeManifests)) Directory.Delete(runtimeManifests, true);
+    }
+
     var crashRoot = root + "-crash";
     var crashManifestDir = manifests + "-crash";
     var marker = root + "-crash-ready";

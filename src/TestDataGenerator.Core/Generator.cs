@@ -149,9 +149,9 @@ public static class Generator
     public static bool HasWriteRoom(long available, long nextWrite, long reserve) =>
         available >= nextWrite && available - nextWrite >= reserve;
 
-    static void EnsureWriteRoom(DriveInfo drive, long nextWrite, long reserve)
+    static void EnsureWriteRoom(Func<long> availableSpace, long nextWrite, long reserve)
     {
-        long available = drive.AvailableFreeSpace;
+        long available = availableSpace();
         if (!HasWriteRoom(available, nextWrite, reserve))
             throw new SpaceException(available, checked(nextWrite + reserve));
     }
@@ -209,7 +209,15 @@ public static class Generator
         writer.WriteLine(JsonSerializer.Serialize(value, JobJson.Options));
 
     public static string Run(Job original, Action<Progress>? progress, CancellationToken token,
-        Settings? settings = null, bool allowFull = false, string[]? command = null)
+        Settings? settings = null, bool allowFull = false, string[]? command = null) =>
+        RunCore(original, progress, token, settings, allowFull, command, null);
+
+    internal static string RunWithSpaceProvider(Job original, Action<Progress>? progress, CancellationToken token,
+        Settings settings, bool allowFull, Func<long> availableSpaceProvider) =>
+        RunCore(original, progress, token, settings, allowFull, null, availableSpaceProvider);
+
+    static string RunCore(Job original, Action<Progress>? progress, CancellationToken token,
+        Settings? settings, bool allowFull, string[]? command, Func<long>? availableSpaceProvider)
     {
         ArgumentNullException.ThrowIfNull(original);
         if (original.Groups is null) throw new ArgumentException("Groups required.");
@@ -237,13 +245,14 @@ public static class Generator
             Directory.CreateDirectory(data);
             var buffer = new byte[BufferSize];
             var drive = new DriveInfo(Path.GetPathRoot(root)!);
+            Func<long> getAvailableSpace = availableSpaceProvider ?? (() => drive.AvailableFreeSpace);
             long runtimeReserve = allowFull ? 0 : settings.MinimumFreeBytes;
             var manifestWatch = Stopwatch.StartNew();
 
             foreach (var item in Plan(job))
             {
                 token.ThrowIfCancellationRequested();
-                EnsureWriteRoom(drive, 4096, runtimeReserve);
+                EnsureWriteRoom(getAvailableSpace, 4096, runtimeReserve);
                 string path = Path.Combine(data, item.Path.Replace('/', Path.DirectorySeparatorChar));
                 string directory = Path.GetDirectoryName(path)!;
                 CheckAncestors(directory);
@@ -258,7 +267,7 @@ public static class Generator
                     {
                         token.ThrowIfCancellationRequested();
                         int count = (int)Math.Min(buffer.Length, item.Size - position);
-                        EnsureWriteRoom(drive, count, runtimeReserve);
+                        EnsureWriteRoom(getAvailableSpace, count, runtimeReserve);
                         Fill(buffer.AsSpan(0, count), job.Seed, item.Group, item.Index, position,
                             job.Groups[item.Group].Content);
                         stream.Write(buffer, 0, count);

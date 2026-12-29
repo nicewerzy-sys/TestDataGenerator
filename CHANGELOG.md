@@ -11,7 +11,7 @@
 - Move INI to per-user application configuration storage; create missing file, reject empty/truncated files, include filename/key/line in parse errors, and permit an unused empty LanguageFile when external localization is disabled.
 - Add configurable ManifestDirectory to INI and persist manifests outside the tested target volume by default.
 - Add english.lng resource and line-numbered validation; use Cancelled key and report user-facing errors without stack traces.
-- Add cross-process mutex, INI/LNG corruption, runtime space guard, manifest truncation and process-kill tests.
+- Add cross-process mutex, INI/LNG corruption, runtime space guard (including a mid-job failure after override), manifest truncation and process-kill tests.
 - Windows CI compile succeeded after ACL namespace correction; smoke harness initially exposed a top-level return-path compile error, now corrected. Smoke caught a missing malformed-LNG test fixture line; fixture corrected. Full smoke result pending. No large-scale manual testing yet. The CI smoke includes a real child-process kill, a cross-process mutex probe, torn JSONL-tail recovery, malformed INI/LNG and runtime free-space predicate checks.
 
 ## 0.1.0-dev.3 — 2026-12-29
