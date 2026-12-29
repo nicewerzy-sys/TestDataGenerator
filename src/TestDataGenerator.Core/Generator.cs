@@ -37,7 +37,7 @@ public static class JobJson
 public static class Generator
 {
     public const string Algorithm = "aes256-ctr-le-v1";
-    public const string Version = "0.1.0-dev.4";
+    public const string Version = "0.1.0-dev.5";
     const int BufferSize = 1024 * 1024;
     static readonly string[] Names = ["Ёжик", "Їжак_Єнот_Ґанок_Історія", "Größe", "测试", "テスト", "테스트", "ملف", "בדיקה", "📁", "e\u0301"];
 
@@ -132,6 +132,7 @@ public static class Generator
         if (!Directory.Exists(parent)) throw new IOException("Output parent must already exist.");
         CheckAncestors(parent);
         if (File.Exists(root) || Directory.Exists(root)) throw new IOException("Output must be a NEW directory.");
+        ValidateManifestDirectory(root, settings);
         var drive = new DriveInfo(Path.GetPathRoot(root)!);
         if (drive.DriveType != DriveType.Fixed && drive.DriveType != DriveType.Removable)
             throw new IOException("Only local fixed/removable volumes supported in this build.");
@@ -141,6 +142,38 @@ public static class Generator
             job.Groups.Any(group => group.Max > uint.MaxValue || (group.Boundary && group.Max >= uint.MaxValue)))
             throw new IOException("FAT32 file size limit exceeded.");
         return root;
+    }
+
+    static bool ContainsPath(string parent, string path)
+    {
+        string relative = Path.GetRelativePath(parent, path);
+        return relative == "." || (!Path.IsPathRooted(relative) && relative != ".." &&
+            !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal));
+    }
+
+    static string ValidateManifestDirectory(string root, Settings settings)
+    {
+        if (!Path.IsPathFullyQualified(settings.ManifestDirectory))
+            throw new IOException("ManifestDirectory must be an absolute path.");
+        string directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(settings.ManifestDirectory));
+        if (ContainsPath(root, directory))
+            throw new IOException("ManifestDirectory must be outside the output directory.");
+        CheckAncestors(directory);
+        return directory;
+    }
+
+    // Best effort: unknown identity is treated conservatively as a warning.
+    public static bool ManifestMayShareVolume(string root, Settings settings)
+    {
+        string directory = ValidateManifestDirectory(root, settings);
+        if (OperatingSystem.IsWindows())
+            return string.Equals(Path.GetPathRoot(root), Path.GetPathRoot(directory), StringComparison.OrdinalIgnoreCase);
+        string? Mount(string path) => DriveInfo.GetDrives()
+            .Select(d => Path.TrimEndingDirectorySeparator(d.Name))
+            .Where(m => ContainsPath(m, path))
+            .OrderByDescending(m => m.Length).FirstOrDefault();
+        string? a = Mount(root), b = Mount(directory);
+        return a is null || b is null || a == b;
     }
 
     public static bool NeedsSpaceOverride(long available, long estimate, long minimum) =>
@@ -218,7 +251,8 @@ public static class Generator
         var preview = Inspect(job, token);
         settings ??= Settings.Default;
         string root = ValidateOutput(job, preview, settings, allowFull);
-        string manifestDirectory = Path.GetFullPath(settings.ManifestDirectory);
+        string manifestDirectory = ValidateManifestDirectory(root, settings);
+        bool manifestVolumeWarning = allowFull && ManifestMayShareVolume(root, settings);
         Directory.CreateDirectory(manifestDirectory);
         string manifestPath = Path.Combine(manifestDirectory,
             $"{Path.GetFileName(root)}-{Guid.NewGuid():N}.jsonl");
@@ -226,7 +260,7 @@ public static class Generator
         using var manifest = new StreamWriter(manifestStream, new UTF8Encoding(false), 4096, true);
         var watch = Stopwatch.StartNew();
         Record(manifest, new { type = "header", status = "incomplete", version = Version,
-            algorithm = Algorithm, started = Stamp(), job, preview, settings, allowFull, command, manifestPath });
+            algorithm = Algorithm, started = Stamp(), job, preview, settings, allowFull, command, manifestPath, manifestVolumeWarning });
         manifest.Flush();
         if (settings.ForceDiskFlush) manifestStream.Flush(true);
 
@@ -260,10 +294,21 @@ public static class Generator
                     throw new SpaceException(available, checked(nextWrite + settings.MinimumFreeBytes));
             }
             var manifestWatch = Stopwatch.StartNew();
+            long flushedFiles = 0;
+            void FlushCompletedRecords(bool force = false)
+            {
+                if (files == flushedFiles) return;
+                if (!force && files - flushedFiles < 256 && manifestWatch.ElapsedMilliseconds < 250) return;
+                manifest.Flush();
+                if (settings.ForceDiskFlush) manifestStream.Flush(true);
+                flushedFiles = files;
+                manifestWatch.Restart();
+            }
 
             foreach (var item in Plan(job))
             {
                 token.ThrowIfCancellationRequested();
+                FlushCompletedRecords();
                 CheckSpace(4096);
                 string path = Path.Combine(data, item.Path.Replace('/', Path.DirectorySeparatorChar));
                 string directory = Path.GetDirectoryName(path)!;
@@ -280,6 +325,7 @@ public static class Generator
                         token.ThrowIfCancellationRequested();
                         int count = (int)Math.Min(buffer.Length, item.Size - position);
                         CheckSpace(count);
+                        FlushCompletedRecords();
                         Fill(buffer.AsSpan(0, count), job.Seed, item.Group, item.Index, position,
                             job.Groups[item.Group].Content);
                         stream.Write(buffer, 0, count);
@@ -295,13 +341,7 @@ public static class Generator
                     sha256 = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant(),
                     started, ended = Stamp() });
 
-                // This timer is independent of the free-space checks.
-                if (settings.ForceDiskFlush || files % 256 == 0 || manifestWatch.ElapsedMilliseconds >= 250)
-                {
-                    manifest.Flush();
-                    if (settings.ForceDiskFlush) manifestStream.Flush(true);
-                    manifestWatch.Restart();
-                }
+                FlushCompletedRecords(settings.ForceDiskFlush);
                 progress?.Invoke(new(files, bytes));
             }
 

@@ -6,21 +6,26 @@ using TestDataGenerator.Core;
 if (args.Length > 0 && args[0] == "--mutex-probe")
 {
     try { using var lease = InstanceLease.Acquire(); return 17; }
-    catch (IOException) { return 23; }
+    catch (InstanceAlreadyRunningException) { return 23; }
+    catch (IOException ex) { Console.Error.WriteLine(ex.Message); return 24; }
 }
 if (args.Length > 0 && args[0] == "--crash-child")
 {
     string output = args[1], manifestDirectory = args[2], marker = args[3];
     var settings = new Settings(false, 0, false, "", manifestDirectory);
-    var job = new Job(output, 99, [new(10000, 4096, 4096, ContentKind.Random, TreeKind.Flat)]);
-    Generator.Run(job, p =>
+    var job = new Job(output, 99, [new(5, 4096, 4096, ContentKind.Random, TreeKind.Flat),
+        new(1, 8 * 1048576, 8 * 1048576, ContentKind.Random, TreeKind.Flat)]);
+    int probes = 0;
+    Generator.RunWithSpaceProvider(job, null, CancellationToken.None, settings, false, () =>
     {
-        if (p.Files == 5)
+        if (++probes == 12) Thread.Sleep(400);
+        if (probes == 13)
         {
             File.WriteAllText(marker, "ready");
             Thread.Sleep(Timeout.Infinite);
         }
-    }, CancellationToken.None, settings);
+        return long.MaxValue;
+    });
     return 0;
 }
 
@@ -87,6 +92,11 @@ try
         Check(child.ExitCode == 23, "Mutex must block a separate process");
     }
 
+    using (var child = StartSelf("--mutex-probe"))
+    {
+        Check(child.WaitForExit(10000) && child.ExitCode == 17, "Mutex must be acquirable after release");
+    }
+
     var job = new Job(root, 42, [
         new(10, 0, 4096, ContentKind.Random, TreeKind.Branch, true),
         new(3, 32, 32, ContentKind.Mixed, TreeKind.Deep, false, true),
@@ -105,6 +115,13 @@ try
     Generator.Fill(b, 42, 0, 1, 0, ContentKind.Random);
     Check(!a.SequenceEqual(b), "Distinct streams");
     Check(Generator.Plan(job).Where(x => x.Group == 1).Select(x => x.Size).SequenceEqual(new long[] { 31, 32, 33 }), "Boundary");
+    foreach (string badDirectory in new[] { root, Path.Combine(root, "nested") })
+    {
+        bool rejected = false;
+        try { Generator.Run(job, null, default, new Settings(false, 0, false, "", badDirectory)); }
+        catch (IOException ex) { rejected = ex.Message.Contains("outside the output directory"); }
+        Check(rejected && !Directory.Exists(root), "Nested manifest directory rejected before creating output");
+    }
     string manifest = Generator.Run(job, null, default, new Settings(false, 0, false, "", manifests));
     var records = ManifestReader.ReadCompleteRecords(manifest).ToList();
     Check(records.Last().RootElement.GetProperty("status").GetString() == "complete", "Complete footer");
@@ -222,7 +239,9 @@ try
     string crashManifest = Directory.GetFiles(crashManifestDir, "*.jsonl").Single();
     File.AppendAllText(crashManifest, "{\"type\":\"file\",\"path\":");
     var crashRecords = ManifestReader.ReadCompleteRecords(crashManifest).ToList();
-    Check(crashRecords.Count >= 1, "Crash manifest retains complete records");
+    Check(crashRecords.Count(r => r.RootElement.GetProperty("type").GetString() == "file") == 5,
+        "All five previously completed files must survive a kill during the next large file");
+    Check(Directory.GetFiles(Path.Combine(crashRoot, "data", "g0000")).Length == 5, "Five completed files exist");
     Check(crashRecords.All(r => r.RootElement.TryGetProperty("type", out _)), "Crash manifest records parse");
     Check(!crashRecords.Any(r => r.RootElement.TryGetProperty("status", out var status) && status.GetString() == "complete"), "Killed job is not complete");
     foreach (var record in crashRecords) record.Dispose();
@@ -232,6 +251,7 @@ try
 }
 finally
 {
+    if (Directory.Exists(root + "-crash")) Directory.Delete(root + "-crash", true);
     if (Directory.Exists(root)) Directory.Delete(root, true);
     if (Directory.Exists(manifests)) Directory.Delete(manifests, true);
     if (Directory.Exists(manifests + "-crash")) Directory.Delete(manifests + "-crash", true);

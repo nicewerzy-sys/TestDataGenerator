@@ -162,6 +162,7 @@ public sealed class SpaceException(long available, long required) :
     public long Required { get; } = required;
 }
 
+public sealed class InstanceAlreadyRunningException() : IOException("TestDataGenerator is already running.");
 public sealed class InstanceLease : IDisposable
 {
     readonly Mutex mutex;
@@ -182,7 +183,22 @@ public sealed class InstanceLease : IDisposable
                 var everyone = new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null);
                 security.AddAccessRule(new MutexAccessRule(everyone,
                     MutexRights.Synchronize | MutexRights.Modify, AccessControlType.Allow));
-                created = MutexAcl.Create(false, name, out _, security);
+                // Create requests full access if the object already exists.
+                int attempts = 0;
+                while (true)
+                {
+                    try { created = MutexAcl.Create(false, name, out _, security); break; }
+                    catch (UnauthorizedAccessException)
+                    {
+                        try
+                        {
+                            created = MutexAcl.OpenExisting(name, MutexRights.Synchronize | MutexRights.Modify);
+                            break;
+                        }
+                        catch (WaitHandleCannotBeOpenedException) when (++attempts < 3)
+                        { /* Object may disappear between Create and Open. */ }
+                    }
+                }
             }
             else created = new Mutex(false, name);
         }
@@ -200,7 +216,7 @@ public sealed class InstanceLease : IDisposable
             {
                 throw new IOException("Cannot acquire the application-wide mutex. Another instance may be running or access is denied.", ex);
             }
-            if (!lease.owns) throw new IOException("TestDataGenerator is already running.");
+            if (!lease.owns) throw new InstanceAlreadyRunningException();
             return lease;
         }
         catch { lease.Dispose(); throw; }

@@ -45,6 +45,8 @@ try
 
     Console.WriteLine(JsonSerializer.Serialize(new { root, plan, settings, allowFull }));
     if (args[0] == "preview") return 0;
+    if (allowFull && Generator.ManifestMayShareVolume(root, settings))
+        Console.Error.WriteLine("WARNING: Manifest and output may share a volume. Disk-full errors may prevent writing the final manifest record. Use a separate volume.");
     if (settings.ForceDiskFlush) Console.Error.WriteLine(language["FlushWarning"]);
     string manifest = Generator.Run(job,
         p => { if (p.Files % 1000 == 0) Console.WriteLine($"Files: {p.Files}; bytes: {p.Bytes}"); },
@@ -58,7 +60,7 @@ catch (OperationCanceledException)
     Console.Error.WriteLine(language["Cancelled"]);
     return 3;
 }
-catch (IOException ex) when (ex.Message.Contains("already running", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("application-wide mutex", StringComparison.OrdinalIgnoreCase))
+catch (InstanceAlreadyRunningException)
 {
     Console.Error.WriteLine(language["AlreadyRunning"]);
     return 4;
