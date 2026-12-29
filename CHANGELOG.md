@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.1.0-dev.4 — 2026-12-29
+- Correct MutexAcl namespace import; Windows build verification pending.
 - Fix manifest batching: independent manifest timer; free-space monitoring no longer controls flush cadence. Default flush every 256 records or 250 ms; forced mode flushes each completed file.
 - Add JSONL recovery reader: complete newline-terminated records are parsed; a torn final unterminated record is ignored; malformed complete records fail loudly.
 - Move manifests out of the generated dataset to a configurable per-user manifest directory under LocalApplicationData by default.
