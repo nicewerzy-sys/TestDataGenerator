@@ -14,7 +14,7 @@ This archive records the final home-machine storage benchmark and the freeze dec
 - `verification-results.csv` — physical-file verifier outcomes and measured times where captured.
 - `manifest-inventory.csv` — exact manifest names, run IDs, roots and settings.
 - `manifest-comparison.txt` — complete one-shot manifest comparison output.
-- `Compare-TestDataGenerator-Manifests.ps1` — one-run PowerShell 5.1-compatible validator/comparator.
+- `Compare-TestDataGenerator-Manifests.ps1` — cleaned PowerShell 5.1-compatible reference implementation of the manifest checks (the exact executed copy is in the local ZIP archive).
 - `runs.json` — machine-readable summary.
 
 ## Final result

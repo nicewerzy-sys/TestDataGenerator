@@ -213,7 +213,7 @@ After the per-run verification, a single PowerShell 5.1-compatible script was ru
 - compared `path + size + sha256` between equivalent 10k and 100k datasets;
 - wrote a complete text report.
 
-**The comparison script did not open, read, or re-hash generated data files on the physical drives.** It compared the per-file hashes already recorded in the manifests. The PowerShell 5.1-compatible validator/comparator and its captured output are included in this archive.
+**The comparison script did not open, read, or re-hash generated data files on the physical drives.** It compared the per-file hashes already recorded in the manifests. The captured output is the result from the completed test session. The checked-in PowerShell 5.1-compatible script is a cleaned reference implementation of the same validation and comparison checks; it was not re-run after this documentation-only refactor. The exact script used in the session is retained in the accompanying local ZIP archive.
 
 Results:
 - 10/10 manifests individually valid;
