@@ -1,0 +1,11 @@
+run_id,logical_disk,device,capacity,files,bytes,force_disk_flush,generation_ms,external_process_ms,notes
+TDG-Home-D0-02,Disk 0,Seagate ST1000DM010,1 TB,10000,349977025,false,4477,,X: temporary target; external timing not recorded.
+TDG-Home-D0-03,Disk 0,Seagate ST1000DM010,1 TB,100000,3482504106,false,85169,,X: temporary target; external timing not recorded.
+TDG-Home-D0-04,Disk 0,Seagate ST1000DM010,1 TB,10000,349977025,true,243539,243707,Flush ON; manifest on ADATA system volume C:.
+TDG-Home-D3-01,Disk 3,Samsung SSD 980,1 TB,1000,34952862,false,517,630,X: temporary target; originally mounted at C:\Extended; reparse-point output rejected.
+TDG-Home-D3-02,Disk 3,Samsung SSD 980,1 TB,10000,349977025,false,4420,4551,X: temporary target; external stopwatch captured.
+TDG-Home-D3-03,Disk 3,Samsung SSD 980,1 TB,100000,3482504106,false,56644,56894,X: temporary target; external stopwatch captured.
+TDG-Home-D3-04,Disk 3,Samsung SSD 980,1 TB,10000,349977025,true,11131,11260,Flush ON; manifest on ADATA system volume C:.
+TDG-Home-D2-01,Disk 2,ADATA XPG GAMMIX S70 BLADE,512 GB,100000,3482504106,false,62321,62563,C: system volume; manifest directory also on C:.
+TDG-Home-D1-01,Disk 1,Seagate ST4000DM004,4 TB,10000,349977025,false,13719,13862,D: target outside D:\Downloads mount point; about 407.37 GB free before tests.
+TDG-Home-D1-02,Disk 1,Seagate ST4000DM004,4 TB,100000,3482504106,false,102351,102602,D: target outside D:\Downloads mount point; about 407.37 GB free before tests.

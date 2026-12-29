@@ -1,0 +1,51 @@
+{
+  "report_date": "2026-12-29",
+  "project": "TestDataGenerator",
+  "version": "0.1.0-dev.5",
+  "algorithm": "aes256-ctr-le-v1",
+  "tested_source_commit": "75b4f86838b0e261621ef160610a5a023bfb2a90",
+  "generator_cs_blob_sha": "efcd778985c232fb3c6ff56dcb3c4026e5be5487",
+  "docs_only_commit_before_archive": "2a45819a0d299c8e8981a6341407c67e7690f427",
+  "workload": {
+    "seed": 42,
+    "content": "Random",
+    "tree": "Branch",
+    "unicode": true,
+    "boundary": false,
+    "min_file_size_bytes": 4096,
+    "max_file_size_bytes": 65536,
+    "minimum_free_space_mib": 1024,
+    "external_language_file": false
+  },
+  "generation_runs": [
+    {"run_id":"TDG-Home-D0-02","logical_disk":"Disk 0","device":"Seagate ST1000DM010","capacity":"1 TB","files":10000,"bytes":349977025,"force_disk_flush":false,"generation_ms":4477,"external_process_ms":null,"verification_status":"PASS","verification_ms":null,"hash_or_size_errors":0,"unrecorded_files":0},
+    {"run_id":"TDG-Home-D0-03","logical_disk":"Disk 0","device":"Seagate ST1000DM010","capacity":"1 TB","files":100000,"bytes":3482504106,"force_disk_flush":false,"generation_ms":85169,"external_process_ms":null,"verification_status":"PASS","verification_ms":null,"hash_or_size_errors":0,"unrecorded_files":0},
+    {"run_id":"TDG-Home-D0-04","logical_disk":"Disk 0","device":"Seagate ST1000DM010","capacity":"1 TB","files":10000,"bytes":349977025,"force_disk_flush":true,"generation_ms":243539,"external_process_ms":243707,"verification_status":"PASS","verification_ms":null,"hash_or_size_errors":0,"unrecorded_files":0},
+    {"run_id":"TDG-Home-D3-01","logical_disk":"Disk 3","device":"Samsung SSD 980","capacity":"1 TB","files":1000,"bytes":34952862,"force_disk_flush":false,"generation_ms":517,"external_process_ms":630,"verification_status":"PASS","verification_ms":null,"hash_or_size_errors":0,"unrecorded_files":0},
+    {"run_id":"TDG-Home-D3-02","logical_disk":"Disk 3","device":"Samsung SSD 980","capacity":"1 TB","files":10000,"bytes":349977025,"force_disk_flush":false,"generation_ms":4420,"external_process_ms":4551,"verification_status":"PASS","verification_ms":null,"hash_or_size_errors":0,"unrecorded_files":0},
+    {"run_id":"TDG-Home-D3-03","logical_disk":"Disk 3","device":"Samsung SSD 980","capacity":"1 TB","files":100000,"bytes":3482504106,"force_disk_flush":false,"generation_ms":56644,"external_process_ms":56894,"verification_status":"PASS","verification_ms":null,"hash_or_size_errors":0,"unrecorded_files":0},
+    {"run_id":"TDG-Home-D3-04","logical_disk":"Disk 3","device":"Samsung SSD 980","capacity":"1 TB","files":10000,"bytes":349977025,"force_disk_flush":true,"generation_ms":11131,"external_process_ms":11260,"verification_status":"PASS","verification_ms":null,"hash_or_size_errors":0,"unrecorded_files":0},
+    {"run_id":"TDG-Home-D2-01","logical_disk":"Disk 2","device":"ADATA XPG GAMMIX S70 BLADE","capacity":"512 GB","files":100000,"bytes":3482504106,"force_disk_flush":false,"generation_ms":62321,"external_process_ms":62563,"verification_status":"PASS","verification_ms":588550,"hash_or_size_errors":0,"unrecorded_files":0},
+    {"run_id":"TDG-Home-D1-01","logical_disk":"Disk 1","device":"Seagate ST4000DM004","capacity":"4 TB","files":10000,"bytes":349977025,"force_disk_flush":false,"generation_ms":13719,"external_process_ms":13862,"verification_status":"PASS","verification_ms":30349,"hash_or_size_errors":0,"unrecorded_files":0},
+    {"run_id":"TDG-Home-D1-02","logical_disk":"Disk 1","device":"Seagate ST4000DM004","capacity":"4 TB","files":100000,"bytes":3482504106,"force_disk_flush":false,"generation_ms":102351,"external_process_ms":102602,"verification_status":"PASS","verification_ms":769876,"hash_or_size_errors":0,"unrecorded_files":0}
+  ],
+  "manifest_comparison": {
+    "manifests_expected": 10,
+    "manifests_valid": 10,
+    "missing": 0,
+    "invalid": 0,
+    "groups": {
+      "10k": {"manifest_count":5,"comparisons":4,"differences":0,"status":"PASS"},
+      "100k": {"manifest_count":4,"comparisons":3,"differences":0,"status":"PASS"},
+      "1k": {"manifest_count":1,"comparisons":0,"status":"NOT_COMPARED"}
+    },
+    "overall": "PASS",
+    "elapsed_seconds": 98.36
+  },
+  "verification_observations": [
+    {"run_id":"TDG-Home-D2-01","verification_ms":588550},
+    {"run_id":"TDG-Home-D1-01","verification_ms":30349},
+    {"run_id":"TDG-Home-D1-02","verification_ms":769876}
+  ],
+  "project_status": "frozen at 0.1.0-dev.5; no source changes in benchmark archive update"
+}

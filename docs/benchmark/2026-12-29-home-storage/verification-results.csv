@@ -1,0 +1,11 @@
+run_id,logical_disk,device,files,expected_files,actual_files,bytes,hash_or_size_errors,unrecorded_files,verification_ms,status,notes
+TDG-Home-D0-02,Disk 0,Seagate ST1000DM010,10000,10000,10000,349977025,0,0,,PASS,Physical-file verifier reported PASS; exact raw verifier transcript not archived for this row.
+TDG-Home-D0-03,Disk 0,Seagate ST1000DM010,100000,100000,100000,3482504106,0,0,,PASS,Physical-file verifier reported PASS; exact raw verifier transcript not archived for this row.
+TDG-Home-D0-04,Disk 0,Seagate ST1000DM010,10000,10000,10000,349977025,0,0,,PASS,Physical-file verifier reported PASS; exact raw verifier transcript not archived for this row.
+TDG-Home-D3-01,Disk 3,Samsung SSD 980,1000,1000,1000,34952862,0,0,,PASS,Physical-file verifier reported PASS; exact raw verifier transcript not archived for this row.
+TDG-Home-D3-02,Disk 3,Samsung SSD 980,10000,10000,10000,349977025,0,0,,PASS,Physical-file verifier reported PASS; exact raw verifier transcript not archived for this row.
+TDG-Home-D3-03,Disk 3,Samsung SSD 980,100000,100000,100000,3482504106,0,0,,PASS,Physical-file verifier reported PASS; exact raw verifier transcript not archived for this row.
+TDG-Home-D3-04,Disk 3,Samsung SSD 980,10000,10000,10000,349977025,0,0,,PASS,Physical-file verifier reported PASS; exact raw verifier transcript not archived for this row.
+TDG-Home-D2-01,Disk 2,ADATA XPG GAMMIX S70 BLADE,100000,100000,100000,3482504106,0,0,588550,PASS,Physical-file verifier reported PASS; exact raw verifier transcript not archived for this row.
+TDG-Home-D1-01,Disk 1,Seagate ST4000DM004,10000,10000,10000,349977025,0,0,30349,PASS,Physical-file verifier reported PASS; exact raw verifier transcript not archived for this row.
+TDG-Home-D1-02,Disk 1,Seagate ST4000DM004,100000,100000,100000,3482504106,0,0,769876,PASS,Physical-file verifier reported PASS; exact raw verifier transcript not archived for this row.

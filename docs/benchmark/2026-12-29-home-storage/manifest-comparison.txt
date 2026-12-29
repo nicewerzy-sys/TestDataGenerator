@@ -1,0 +1,171 @@
+TESTDATAGENERATOR — MANIFEST VALIDATION AND CROSS-DRIVE COMPARISON
+Generated: 2026-12-29 19:55:39
+Manifest directory: %LOCALAPPDATA%\TestDataGenerator\Manifests
+Mode: manifest-only. Generated data files are NOT opened or re-hashed.
+
+RUN DISCOVERY AND INDIVIDUAL MANIFEST VALIDATION
+------------------------------------------------------------------------------
+
+Run: TDG-Home-D0-02
+Device: Seagate ST1000DM010 1 TB
+Manifest: TDG-Home-D0-02-8384508d356846dd9cb232b52a77ba0e.jsonl
+Version: 0.1.0-dev.5
+Algorithm: aes256-ctr-le-v1
+Header settings: {"ForceDiskFlush":false,"MinimumFreeSpaceMiB":1024,"UseExternalLanguageFile":false,"LanguageFile":"Languages/english.lng","ManifestDirectory":"%LOCALAPPDATA%\\TestDataGenerator\\Manifests"}
+Header job: {"Output":"X:\\TDG-Home-D0-02","Seed":42,"Groups":[{"Count":10000,"Min":4096,"Max":65536,"Content":"Random","Tree":"Branch","Unicode":true,"Boundary":false}]}
+Parsed files: 10 000; total bytes: 349 977 025 (333,764 MiB)
+Generator footer elapsedMs: 4477
+INDIVIDUAL MANIFEST CHECK: PASS
+
+Run: TDG-Home-D0-03
+Device: Seagate ST1000DM010 1 TB
+Manifest: TDG-Home-D0-03-28ae1c0d61b6439689216310c6154bd6.jsonl
+Version: 0.1.0-dev.5
+Algorithm: aes256-ctr-le-v1
+Header settings: {"ForceDiskFlush":false,"MinimumFreeSpaceMiB":1024,"UseExternalLanguageFile":false,"LanguageFile":"Languages/english.lng","ManifestDirectory":"%LOCALAPPDATA%\\TestDataGenerator\\Manifests"}
+Header job: {"Output":"X:\\TDG-Home-D0-03","Seed":42,"Groups":[{"Count":100000,"Min":4096,"Max":65536,"Content":"Random","Tree":"Branch","Unicode":true,"Boundary":false}]}
+Parsed files: 100 000; total bytes: 3 482 504 106 (3,243 GiB)
+Generator footer elapsedMs: 85169
+INDIVIDUAL MANIFEST CHECK: PASS
+
+Run: TDG-Home-D0-04
+Device: Seagate ST1000DM010 1 TB (Flush ON)
+Manifest: TDG-Home-D0-04-1487985371234284a207965d67830d63.jsonl
+Version: 0.1.0-dev.5
+Algorithm: aes256-ctr-le-v1
+Header settings: {"ForceDiskFlush":true,"MinimumFreeSpaceMiB":1024,"UseExternalLanguageFile":false,"LanguageFile":"Languages/english.lng","ManifestDirectory":"%LOCALAPPDATA%\\TestDataGenerator\\Manifests"}
+Header job: {"Output":"X:\\TDG-Home-D0-04","Seed":42,"Groups":[{"Count":10000,"Min":4096,"Max":65536,"Content":"Random","Tree":"Branch","Unicode":true,"Boundary":false}]}
+Parsed files: 10 000; total bytes: 349 977 025 (333,764 MiB)
+Generator footer elapsedMs: 243539
+INDIVIDUAL MANIFEST CHECK: PASS
+
+Run: TDG-Home-D3-01
+Device: Samsung SSD 980 1 TB
+Manifest: TDG-Home-D3-01-160572424cbb4fe880d4951990155df0.jsonl
+Version: 0.1.0-dev.5
+Algorithm: aes256-ctr-le-v1
+Header settings: {"ForceDiskFlush":false,"MinimumFreeSpaceMiB":1024,"UseExternalLanguageFile":false,"LanguageFile":"Languages/english.lng","ManifestDirectory":"%LOCALAPPDATA%\\TestDataGenerator\\Manifests"}
+Header job: {"Output":"X:\\TDG-Home-D3-01","Seed":42,"Groups":[{"Count":1000,"Min":4096,"Max":65536,"Content":"Random","Tree":"Branch","Unicode":true,"Boundary":false}]}
+Parsed files: 1 000; total bytes: 34 952 862 (33,334 MiB)
+Generator footer elapsedMs: 517
+INDIVIDUAL MANIFEST CHECK: PASS
+
+Run: TDG-Home-D3-02
+Device: Samsung SSD 980 1 TB
+Manifest: TDG-Home-D3-02-35bfd82cfe254d418d66b910cf15585a.jsonl
+Version: 0.1.0-dev.5
+Algorithm: aes256-ctr-le-v1
+Header settings: {"ForceDiskFlush":false,"MinimumFreeSpaceMiB":1024,"UseExternalLanguageFile":false,"LanguageFile":"Languages/english.lng","ManifestDirectory":"%LOCALAPPDATA%\\TestDataGenerator\\Manifests"}
+Header job: {"Output":"X:\\TDG-Home-D3-02","Seed":42,"Groups":[{"Count":10000,"Min":4096,"Max":65536,"Content":"Random","Tree":"Branch","Unicode":true,"Boundary":false}]}
+Parsed files: 10 000; total bytes: 349 977 025 (333,764 MiB)
+Generator footer elapsedMs: 4420
+INDIVIDUAL MANIFEST CHECK: PASS
+
+Run: TDG-Home-D3-03
+Device: Samsung SSD 980 1 TB
+Manifest: TDG-Home-D3-03-c337bf7277e840738ea7da26f9642c91.jsonl
+Version: 0.1.0-dev.5
+Algorithm: aes256-ctr-le-v1
+Header settings: {"ForceDiskFlush":false,"MinimumFreeSpaceMiB":1024,"UseExternalLanguageFile":false,"LanguageFile":"Languages/english.lng","ManifestDirectory":"%LOCALAPPDATA%\\TestDataGenerator\\Manifests"}
+Header job: {"Output":"X:\\TDG-Home-D3-03","Seed":42,"Groups":[{"Count":100000,"Min":4096,"Max":65536,"Content":"Random","Tree":"Branch","Unicode":true,"Boundary":false}]}
+Parsed files: 100 000; total bytes: 3 482 504 106 (3,243 GiB)
+Generator footer elapsedMs: 56644
+INDIVIDUAL MANIFEST CHECK: PASS
+
+Run: TDG-Home-D3-04
+Device: Samsung SSD 980 1 TB (Flush ON)
+Manifest: TDG-Home-D3-04-ad3ab253832e4389bec33e3b93a64b24.jsonl
+Version: 0.1.0-dev.5
+Algorithm: aes256-ctr-le-v1
+Header settings: {"ForceDiskFlush":true,"MinimumFreeSpaceMiB":1024,"UseExternalLanguageFile":false,"LanguageFile":"Languages/english.lng","ManifestDirectory":"%LOCALAPPDATA%\\TestDataGenerator\\Manifests"}
+Header job: {"Output":"X:\\TDG-Home-D3-04","Seed":42,"Groups":[{"Count":10000,"Min":4096,"Max":65536,"Content":"Random","Tree":"Branch","Unicode":true,"Boundary":false}]}
+Parsed files: 10 000; total bytes: 349 977 025 (333,764 MiB)
+Generator footer elapsedMs: 11131
+INDIVIDUAL MANIFEST CHECK: PASS
+
+Run: TDG-Home-D2-01
+Device: ADATA XPG GAMMIX S70 BLADE 512 GB
+Manifest: TDG-Home-D2-01-c1fd4bbd5efc497abf2f0fec7e2a9c8a.jsonl
+Version: 0.1.0-dev.5
+Algorithm: aes256-ctr-le-v1
+Header settings: {"ForceDiskFlush":false,"MinimumFreeSpaceMiB":1024,"UseExternalLanguageFile":false,"LanguageFile":"Languages/english.lng","ManifestDirectory":"%LOCALAPPDATA%\\TestDataGenerator\\Manifests"}
+Header job: {"Output":"C:\\TDG-Home-D2-01","Seed":42,"Groups":[{"Count":100000,"Min":4096,"Max":65536,"Content":"Random","Tree":"Branch","Unicode":true,"Boundary":false}]}
+Parsed files: 100 000; total bytes: 3 482 504 106 (3,243 GiB)
+Generator footer elapsedMs: 62321
+INDIVIDUAL MANIFEST CHECK: PASS
+
+Run: TDG-Home-D1-01
+Device: Seagate ST4000DM004 4 TB
+Manifest: TDG-Home-D1-01-5af184bc85bb4d29aa3d958589417c75.jsonl
+Version: 0.1.0-dev.5
+Algorithm: aes256-ctr-le-v1
+Header settings: {"ForceDiskFlush":false,"MinimumFreeSpaceMiB":1024,"UseExternalLanguageFile":false,"LanguageFile":"Languages/english.lng","ManifestDirectory":"%LOCALAPPDATA%\\TestDataGenerator\\Manifests"}
+Header job: {"Output":"D:\\TDG-Home-D1-01","Seed":42,"Groups":[{"Count":10000,"Min":4096,"Max":65536,"Content":"Random","Tree":"Branch","Unicode":true,"Boundary":false}]}
+Parsed files: 10 000; total bytes: 349 977 025 (333,764 MiB)
+Generator footer elapsedMs: 13719
+INDIVIDUAL MANIFEST CHECK: PASS
+
+Run: TDG-Home-D1-02
+Device: Seagate ST4000DM004 4 TB
+Manifest: TDG-Home-D1-02-004826e648f94cb386c32507017a7a50.jsonl
+Version: 0.1.0-dev.5
+Algorithm: aes256-ctr-le-v1
+Header settings: {"ForceDiskFlush":false,"MinimumFreeSpaceMiB":1024,"UseExternalLanguageFile":false,"LanguageFile":"Languages/english.lng","ManifestDirectory":"%LOCALAPPDATA%\\TestDataGenerator\\Manifests"}
+Header job: {"Output":"D:\\TDG-Home-D1-02","Seed":42,"Groups":[{"Count":100000,"Min":4096,"Max":65536,"Content":"Random","Tree":"Branch","Unicode":true,"Boundary":false}]}
+Parsed files: 100 000; total bytes: 3 482 504 106 (3,243 GiB)
+Generator footer elapsedMs: 102351
+INDIVIDUAL MANIFEST CHECK: PASS
+
+==============================================================================
+GENERATOR VERSION CONSISTENCY
+==============================================================================
+PASS: all loaded manifests report version 0.1.0-dev.5.
+
+==============================================================================
+DATASET COMPARISON: 10k-all
+==============================================================================
+Reference: TDG-Home-D0-02 (Seagate ST1000DM010 1 TB)
+Files: 10 000; bytes: 349 977 025 (333,764 MiB)
+PASS: TDG-Home-D0-04 (Seagate ST1000DM010 1 TB (Flush ON)) matches reference exactly: path + size + SHA-256.
+PASS: TDG-Home-D3-02 (Samsung SSD 980 1 TB) matches reference exactly: path + size + SHA-256.
+PASS: TDG-Home-D3-04 (Samsung SSD 980 1 TB (Flush ON)) matches reference exactly: path + size + SHA-256.
+PASS: TDG-Home-D1-01 (Seagate ST4000DM004 4 TB) matches reference exactly: path + size + SHA-256.
+
+GROUP RESULT: PASS; compared manifests: 4; differences: 0
+
+==============================================================================
+DATASET COMPARISON: 100k-all
+==============================================================================
+Reference: TDG-Home-D0-03 (Seagate ST1000DM010 1 TB)
+Files: 100 000; bytes: 3 482 504 106 (3,243 GiB)
+PASS: TDG-Home-D3-03 (Samsung SSD 980 1 TB) matches reference exactly: path + size + SHA-256.
+PASS: TDG-Home-D2-01 (ADATA XPG GAMMIX S70 BLADE 512 GB) matches reference exactly: path + size + SHA-256.
+PASS: TDG-Home-D1-02 (Seagate ST4000DM004 4 TB) matches reference exactly: path + size + SHA-256.
+
+GROUP RESULT: PASS; compared manifests: 3; differences: 0
+
+==============================================================================
+DATASET COMPARISON: 1k-single
+==============================================================================
+SKIPPED: fewer than two valid manifests are available.
+
+==============================================================================
+FINAL SUMMARY
+==============================================================================
+Expected runs: 10
+Manifests loaded and individually valid: 10
+Missing or ambiguous runs: 0
+Invalid manifests: 0
+10k-all: PASS
+100k-all: PASS
+1k-single: NOT COMPARED
+OVERALL RESULT: PASS
+
+Elapsed script time: 98,36 seconds
+
+IMPORTANT SCOPE NOTE
+This script compares manifest records only. It does not read generated files from
+the tested drives and does not independently re-hash their contents. It verifies
+that the manifests are structurally valid and that equivalent runs describe
+identical relative paths, sizes, and SHA-256 values.
+The earlier per-run physical-file verification results remain separate evidence.
