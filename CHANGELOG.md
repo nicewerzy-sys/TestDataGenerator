@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0-dev.4 — 2026-12-29
+- Fix manifest batching: independent manifest timer; free-space monitoring no longer controls flush cadence. Default flush every 256 records or 250 ms; forced mode flushes each completed file.
+- Add JSONL recovery reader: complete newline-terminated records are parsed; a torn final unterminated record is ignored; malformed complete records fail loudly.
+- Move manifests out of the generated dataset to a configurable per-user manifest directory under LocalApplicationData by default.
+- Add a controlled child-process termination smoke test and manifest-tail recovery tests.
+- --allow-disk-full now bypasses only the initial estimate/minimum reserve. Runtime checks remain active before each file and each 1 MiB write, stopping if the next write would exceed available space.
+- Add a machine-wide Windows mutex ACL for authenticated cross-session/elevation access; translate access-denied cases to actionable errors. Cross-session/elevation behavior still requires Windows manual verification.
+- Move INI to per-user application configuration storage; create missing file, reject empty/truncated files, include filename/key/line in parse errors, and permit an unused empty LanguageFile when external localization is disabled.
+- Add configurable ManifestDirectory to INI and persist manifests outside the tested target volume by default.
+- Add english.lng resource and line-numbered validation; use Cancelled key and report user-facing errors without stack traces.
+- Add cross-process mutex, INI/LNG corruption, runtime space guard, manifest truncation and process-kill tests.
+- Windows CI and independent review of this revision pending. No large-scale manual testing yet.
+
 ## 0.1.0-dev.3 — 2026-12-29
 - Shared INI with atomic replacement, safe defaults and strict validation; snapshot settings and CLI arguments in manifest.
 - Machine-wide Windows mutex for CLI; GUI will use the same lease. Cross-user/elevated behavior requires testing; non-Windows development mutex is not a machine-wide guarantee.
@@ -8,9 +21,7 @@
 - Initial external language loader for CLI messages; full extraction of messages and GUI controls pending.
 - Added INI, space guard and mutex smoke checks; CI pending. dev.2 Windows CI passed.
 
-
 ## 0.1.0-dev.2 — 2026-12-29
-Unreleased engineering revision, based on independent review. 
 - Replace SHA256-per-32-byte generation with batched AES-256 counter stream. SHA-256 remains the file digest. Intentional incompatibility with dev.1 synthetic bytes.
 - Shared strict JSON options, required group and job fields, explicit null validation, string enums in manifest.
 - Flush intent before opening each file and result after closing it. Process termination and power loss are distinct: managed buffers are flushed, OS/device caches are not guaranteed persistent. No per-file forced media flush in default mode; measure separately.
@@ -18,7 +29,7 @@ Unreleased engineering revision, based on independent review.
 - Refuse potentially incompatible full paths before creating data. Explicit long-path mode and safe cleanup remain pending.
 - Retain ancestor checks rather than cache stale safety decisions. No claim of protection against concurrent external directory replacement.
 - GUI, full CLI, permissions, cleanup, Local Dataset and SSD diagnostics remain pending.
-- Add independent AES golden digest (Python cryptography), golden first path/size, >1 MiB file, manifest replay, missing fields, cancellation and finally cleanup tests. CI and performance of this revision require verification.
+- Add independent AES golden digest, golden first path/size, >1 MiB file, manifest replay, missing fields, cancellation and finally cleanup tests. Windows CI passed.
 
 ## 0.1.0-dev.1 — 2026-12-29
 Initial sequential synthetic core, JSON scenario CLI, manifests and smoke CI. Reviewer reported successful Linux and Windows smoke; Random ~34 s/GiB, Mixed ~35 s/GiB, Zero ~1.2 s/GiB on review machine. Findings: slow generator, buffered intent, enum mismatch, missing required fields, excessive disk estimate, missing golden vectors and cancellation coverage.

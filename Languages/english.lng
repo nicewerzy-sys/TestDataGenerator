@@ -1,0 +1,10 @@
+Usage=Usage: TestDataGenerator preview|generate job.json [--allow-disk-full]
+Complete=Generation completed. Independently verify the manifest before using the dataset.
+Cancelled=Generation cancelled. Output may be incomplete.
+SpaceWarning=The estimate exceeds the free-space safeguard. Continuing may fill the destination drive. Generate anyway? [y/N]
+FlushWarning=Forced disk flushing may significantly reduce generation speed, especially when creating many small files on HDDs.
+OverrideWarning=The initial free-space safeguard is bypassed for this job only. Runtime free-space checks remain active.
+AlreadyRunning=TestDataGenerator is already running.
+GenerationFailed=Generation failed
+ManifestLocation=Manifest
+ExternalLanguageRejected=External language file rejected; using built-in English.

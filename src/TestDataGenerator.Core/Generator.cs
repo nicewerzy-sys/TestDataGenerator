@@ -1,36 +1,43 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Runtime.InteropServices;
 
 namespace TestDataGenerator.Core;
 
 public enum ContentKind { Random, Mixed, Repeat, Zero }
 public enum TreeKind { Flat, Branch, Deep }
-public sealed record Group([property: JsonRequired] long Count, [property: JsonRequired] long Min, [property: JsonRequired] long Max, [property: JsonRequired] ContentKind Content, [property: JsonRequired] TreeKind Tree, bool Unicode = false, bool Boundary = false);
-public sealed record Job([property: JsonRequired] string Output, [property: JsonRequired] ulong Seed, [property: JsonRequired] IReadOnlyList<Group> Groups);
+public sealed record Group([property: JsonRequired] long Count, [property: JsonRequired] long Min,
+    [property: JsonRequired] long Max, [property: JsonRequired] ContentKind Content,
+    [property: JsonRequired] TreeKind Tree, bool Unicode = false, bool Boundary = false);
+public sealed record Job([property: JsonRequired] string Output, [property: JsonRequired] ulong Seed,
+    [property: JsonRequired] IReadOnlyList<Group> Groups);
 public sealed record Preview(long Files, long Bytes, long ConservativeBytes);
 public sealed record Progress(long Files, long Bytes);
+
 public static class JobJson
 {
     public static JsonSerializerOptions Options { get; } = Create();
     static JsonSerializerOptions Create()
     {
-        var o = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
-        o.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
-        o.MakeReadOnly(populateMissingResolver: true);
-        return o;
+        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true,
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
+        options.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+        options.MakeReadOnly(populateMissingResolver: true);
+        return options;
     }
-    public static Job Parse(string json) => JsonSerializer.Deserialize<Job>(json, Options) ?? throw new JsonException("Empty job.");
+    public static Job Parse(string json) =>
+        JsonSerializer.Deserialize<Job>(json, Options) ?? throw new JsonException("Empty job.");
 }
+
 public static class Generator
 {
     public const string Algorithm = "aes256-ctr-le-v1";
-    public const string Version = "0.1.0-dev.3";
+    public const string Version = "0.1.0-dev.4";
     const int BufferSize = 1024 * 1024;
     static readonly string[] Names = ["Ёжик", "Їжак_Єнот_Ґанок_Історія", "Größe", "测试", "テスト", "테스트", "ملف", "בדיקה", "📁", "e\u0301"];
 
@@ -49,17 +56,17 @@ public static class Generator
     {
         for (int g = 0; g < job.Groups.Count; g++)
         {
-            var x = job.Groups[g];
-            for (long i = 0; i < x.Count; i++)
+            var group = job.Groups[g];
+            for (long i = 0; i < group.Count; i++)
             {
-                long n = x.Boundary ? checked(x.Min + i % 3 - 1) :
-                    checked(x.Min + (long)(Mix(job.Seed, g, i) % ((ulong)(x.Max - x.Min) + 1UL)));
-                string name = (x.Unicode ? Names[(int)(i % Names.Length)] + "_" : "") +
+                long size = group.Boundary ? checked(group.Min + i % 3 - 1) :
+                    checked(group.Min + (long)(Mix(job.Seed, g, i) % ((ulong)(group.Max - group.Min) + 1UL)));
+                string name = (group.Unicode ? Names[(int)(i % Names.Length)] + "_" : "") +
                     i.ToString("D10", CultureInfo.InvariantCulture) + ".bin";
                 string dir = "g" + g.ToString("D4", CultureInfo.InvariantCulture);
-                if (x.Tree == TreeKind.Branch) dir += "/b" + (i / 1000).ToString("D6", CultureInfo.InvariantCulture);
-                if (x.Tree == TreeKind.Deep) dir += "/a/b/c/d/e/b" + (i / 1000).ToString("D6", CultureInfo.InvariantCulture);
-                yield return (dir + "/" + name, n, g, i);
+                if (group.Tree == TreeKind.Branch) dir += "/b" + (i / 1000).ToString("D6", CultureInfo.InvariantCulture);
+                if (group.Tree == TreeKind.Deep) dir += "/a/b/c/d/e/b" + (i / 1000).ToString("D6", CultureInfo.InvariantCulture);
+                yield return (dir + "/" + name, size, g, i);
             }
         }
     }
@@ -72,21 +79,20 @@ public static class Generator
         long files = 0, bytes = 0, reserve = 0;
         long cluster = AllocationUnit(job.Output);
         string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(job.Output));
-        foreach (var g in job.Groups)
+        foreach (var group in job.Groups)
         {
-            if (g is null || g.Count <= 0 || g.Min < 0 || g.Max < g.Min || !Enum.IsDefined(g.Content) || !Enum.IsDefined(g.Tree))
+            if (group is null || group.Count <= 0 || group.Min < 0 || group.Max < group.Min ||
+                !Enum.IsDefined(group.Content) || !Enum.IsDefined(group.Tree))
                 throw new ArgumentException("Invalid group.");
-            if (g.Boundary && (g.Count != 3 || g.Min != g.Max || g.Min < 1 || g.Min == long.MaxValue))
+            if (group.Boundary && (group.Count != 3 || group.Min != group.Max || group.Min < 1 || group.Min == long.MaxValue))
                 throw new ArgumentException("Boundary requires exactly three files and one positive size.");
-            files = checked(files + g.Count);
+            files = checked(files + group.Count);
         }
         foreach (var item in Plan(job))
         {
             token.ThrowIfCancellationRequested();
             bytes = checked(bytes + item.Size);
-            // Conservative allowance, not a guarantee of filesystem allocation.
             long allocated = checked((item.Size / cluster + (item.Size % cluster == 0 ? 0 : 1)) * cluster);
-            // Data allocation plus estimated directory, file and manifest overhead.
             reserve = checked(reserve + allocated + 4096);
             string full = Path.Combine(root, "data", item.Path.Replace('/', Path.DirectorySeparatorChar));
             if (full.Length >= 260 || Path.GetDirectoryName(full)!.Length >= 248)
@@ -102,40 +108,53 @@ public static class Generator
     static long AllocationUnit(string output)
     {
         if (!Path.IsPathFullyQualified(output)) throw new ArgumentException("Use an absolute output path.");
-        if (!OperatingSystem.IsWindows()) return 4096; // Explicit estimate for portable development tests.
+        if (!OperatingSystem.IsWindows()) return 4096;
         string root = Path.GetPathRoot(Path.GetFullPath(output))!;
         if (!GetDiskFreeSpaceW(root, out uint sectors, out uint bytes, out _, out _) || sectors == 0 || bytes == 0)
-            throw new IOException("Cannot query allocation unit.", new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()));
+            throw new IOException("Cannot query allocation unit.",
+                new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()));
         return checked((long)sectors * bytes);
     }
 
     static void CheckAncestors(string path)
     {
-        for (DirectoryInfo? d = new(path); d != null; d = d.Parent)
-            if (d.Exists && (d.Attributes & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("Reparse point not supported in output path: " + d.FullName);
+        for (DirectoryInfo? directory = new(path); directory != null; directory = directory.Parent)
+            if (directory.Exists && (directory.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Reparse point not supported in output path: " + directory.FullName);
     }
 
     public static string ValidateOutput(Job job, Preview preview, Settings? settings = null, bool allowFull = false)
     {
+        settings ??= Settings.Default;
         if (!Path.IsPathFullyQualified(job.Output)) throw new ArgumentException("Use an absolute output path.");
-        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(job.Output));
-        var parent = Path.GetDirectoryName(root) ?? throw new IOException("Cannot use volume root.");
+        string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(job.Output));
+        string parent = Path.GetDirectoryName(root) ?? throw new IOException("Cannot use volume root.");
         if (!Directory.Exists(parent)) throw new IOException("Output parent must already exist.");
         CheckAncestors(parent);
         if (File.Exists(root) || Directory.Exists(root)) throw new IOException("Output must be a NEW directory.");
         var drive = new DriveInfo(Path.GetPathRoot(root)!);
         if (drive.DriveType != DriveType.Fixed && drive.DriveType != DriveType.Removable)
             throw new IOException("Only local fixed/removable volumes supported in this build.");
-        if (!allowFull && NeedsSpaceOverride(drive.AvailableFreeSpace, preview.ConservativeBytes, (settings ?? Settings.Default).MinimumFreeBytes)) throw new SpaceException(drive.AvailableFreeSpace, preview.ConservativeBytes);
+        if (!allowFull && NeedsSpaceOverride(drive.AvailableFreeSpace, preview.ConservativeBytes, settings.MinimumFreeBytes))
+            throw new SpaceException(drive.AvailableFreeSpace, checked(preview.ConservativeBytes + settings.MinimumFreeBytes));
         if (drive.DriveFormat.Equals("FAT32", StringComparison.OrdinalIgnoreCase) &&
-            job.Groups.Any(g => g.Max > uint.MaxValue || (g.Boundary && g.Max >= uint.MaxValue)))
+            job.Groups.Any(group => group.Max > uint.MaxValue || (group.Boundary && group.Max >= uint.MaxValue)))
             throw new IOException("FAT32 file size limit exceeded.");
         return root;
     }
 
     public static bool NeedsSpaceOverride(long available, long estimate, long minimum) =>
         available < minimum || estimate > available - minimum;
+
+    public static bool HasWriteRoom(long available, long nextWrite, long reserve) =>
+        available >= nextWrite && available - nextWrite >= reserve;
+
+    static void EnsureWriteRoom(DriveInfo drive, long nextWrite, long reserve)
+    {
+        long available = drive.AvailableFreeSpace;
+        if (!HasWriteRoom(available, nextWrite, reserve))
+            throw new SpaceException(available, checked(nextWrite + reserve));
+    }
 
     // AES-256 ECB over explicit 128-bit counter blocks implements CTR.
     // Key = SHA256(seed LE64 || group LE32 || index LE64).
@@ -160,14 +179,14 @@ public static class Generator
         int written = 0;
         while (written < output.Length)
         {
-            long pos = checked(offset + written);
-            int skip = (int)(pos % 16);
+            long position = checked(offset + written);
+            int skip = (int)(position % 16);
             int take = Math.Min(batch - skip, output.Length - written);
             int blocks = (skip + take + 15) / 16;
             var input = counters[..(blocks * 16)];
             input.Clear();
             for (int i = 0; i < blocks; i++)
-                BinaryPrimitives.WriteInt64LittleEndian(input[(i * 16)..], pos / 16 + i);
+                BinaryPrimitives.WriteInt64LittleEndian(input[(i * 16)..], position / 16 + i);
             aes.EncryptEcb(input, encrypted[..input.Length], PaddingMode.None);
             encrypted.Slice(skip, take).CopyTo(output[written..]);
             if (kind == ContentKind.Mixed)
@@ -175,7 +194,7 @@ public static class Generator
                 int k = 0;
                 while (k < take)
                 {
-                    int phase = (int)((pos + k) % 4096);
+                    int phase = (int)((position + k) % 4096);
                     int n = Math.Min(take - k, phase < 3072 ? 3072 - phase : 4096 - phase);
                     if (phase < 3072) output.Slice(written + k, n).Fill(0x41);
                     k += n;
@@ -186,85 +205,102 @@ public static class Generator
     }
 
     static string Stamp() => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
-    static void Record(StreamWriter w, object value)
-    {
-        w.WriteLine(JsonSerializer.Serialize(value, JobJson.Options));
-    }
+    static void Record(StreamWriter writer, object value) =>
+        writer.WriteLine(JsonSerializer.Serialize(value, JobJson.Options));
 
-    public static void Run(Job original, Action<Progress>? progress, CancellationToken token, Settings? settings = null, bool allowFull = false, string[]? command = null)
+    public static string Run(Job original, Action<Progress>? progress, CancellationToken token,
+        Settings? settings = null, bool allowFull = false, string[]? command = null)
     {
         ArgumentNullException.ThrowIfNull(original);
         if (original.Groups is null) throw new ArgumentException("Groups required.");
         var job = original with { Groups = original.Groups.ToArray() };
         var preview = Inspect(job, token);
         settings ??= Settings.Default;
-        var root = ValidateOutput(job, preview, settings, allowFull);
-        var drive = new DriveInfo(Path.GetPathRoot(root)!);
-        token.ThrowIfCancellationRequested();
-        // Never overwrite. The root must be exclusively controlled by the operator during a run.
-        Directory.CreateDirectory(root);
-        using var manifest = new StreamWriter(new FileStream(Path.Combine(root, "manifest.jsonl"), FileMode.CreateNew, FileAccess.Write, FileShare.Read), new UTF8Encoding(false));
+        string root = ValidateOutput(job, preview, settings, allowFull);
+        string manifestDirectory = Path.GetFullPath(settings.ManifestDirectory);
+        Directory.CreateDirectory(manifestDirectory);
+        string manifestPath = Path.Combine(manifestDirectory,
+            $"{Path.GetFileName(root)}-{Guid.NewGuid():N}.jsonl");
+        using var manifestStream = new FileStream(manifestPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
+        using var manifest = new StreamWriter(manifestStream, new UTF8Encoding(false), 4096, true);
         var watch = Stopwatch.StartNew();
-        Record(manifest, new { type = "header", status = "incomplete", version = Version, algorithm = Algorithm, started = Stamp(), job, preview, settings, allowFull, command });
+        Record(manifest, new { type = "header", status = "incomplete", version = Version,
+            algorithm = Algorithm, started = Stamp(), job, preview, settings, allowFull, command, manifestPath });
         manifest.Flush();
-        if (settings.ForceDiskFlush) ((FileStream)manifest.BaseStream).Flush(true);
+        if (settings.ForceDiskFlush) manifestStream.Flush(true);
+
         long files = 0, bytes = 0;
         try
         {
-            var buffer = new byte[BufferSize];
-            var spaceWatch = Stopwatch.StartNew();
-            var data = Path.Combine(root, "data");
+            Directory.CreateDirectory(root);
+            string data = Path.Combine(root, "data");
             Directory.CreateDirectory(data);
+            var buffer = new byte[BufferSize];
+            var drive = new DriveInfo(Path.GetPathRoot(root)!);
+            long runtimeReserve = allowFull ? 0 : settings.MinimumFreeBytes;
+            var manifestWatch = Stopwatch.StartNew();
+
             foreach (var item in Plan(job))
             {
                 token.ThrowIfCancellationRequested();
-                var path = Path.Combine(data, item.Path.Replace('/', Path.DirectorySeparatorChar));
-                var dir = Path.GetDirectoryName(path)!;
-                CheckAncestors(dir);
-                Directory.CreateDirectory(dir);
-                var started = Stamp();
+                EnsureWriteRoom(drive, 4096, runtimeReserve);
+                string path = Path.Combine(data, item.Path.Replace('/', Path.DirectorySeparatorChar));
+                string directory = Path.GetDirectoryName(path)!;
+                CheckAncestors(directory);
+                Directory.CreateDirectory(directory);
+                string started = Stamp();
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                // The flushed header contains the deterministic expected plan.
-                if (!allowFull && (files == 0 || spaceWatch.ElapsedMilliseconds >= 250))
+                using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write,
+                    FileShare.None, BufferSize, FileOptions.SequentialScan))
                 {
-                    if (NeedsSpaceOverride(drive.AvailableFreeSpace, item.Size, settings.MinimumFreeBytes))
-                        throw new IOException("Free-space safeguard reached.");
-                    spaceWatch.Restart();
-                }
-                using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize, FileOptions.SequentialScan))
-                {
-                    long pos = 0;
-                    while (pos < item.Size)
+                    long position = 0;
+                    while (position < item.Size)
                     {
                         token.ThrowIfCancellationRequested();
-                        int n = (int)Math.Min(buffer.Length, item.Size - pos);
-                        Fill(buffer.AsSpan(0, n), job.Seed, item.Group, item.Index, pos, job.Groups[item.Group].Content);
-                        if (!allowFull && spaceWatch.ElapsedMilliseconds >= 250)
-                        {
-                            if (NeedsSpaceOverride(drive.AvailableFreeSpace, n, settings.MinimumFreeBytes))
-                                throw new IOException("Free-space safeguard reached.");
-                            spaceWatch.Restart();
-                        }
-                        stream.Write(buffer, 0, n);
-                        hash.AppendData(buffer, 0, n);
-                        pos += n;
+                        int count = (int)Math.Min(buffer.Length, item.Size - position);
+                        EnsureWriteRoom(drive, count, runtimeReserve);
+                        Fill(buffer.AsSpan(0, count), job.Seed, item.Group, item.Index, position,
+                            job.Groups[item.Group].Content);
+                        stream.Write(buffer, 0, count);
+                        hash.AppendData(buffer, 0, count);
+                        position += count;
                     }
                     stream.Flush(settings.ForceDiskFlush);
                 }
-                files++; bytes = checked(bytes + item.Size);
-                Record(manifest, new { type = "file", path = item.Path, size = item.Size, sha256 = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant(), started, ended = Stamp() });
-                if (settings.ForceDiskFlush || files % 256 == 0 || spaceWatch.ElapsedMilliseconds >= 250) manifest.Flush();
-                if (settings.ForceDiskFlush) ((FileStream)manifest.BaseStream).Flush(true);
+
+                files++;
+                bytes = checked(bytes + item.Size);
+                Record(manifest, new { type = "file", path = item.Path, size = item.Size,
+                    sha256 = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant(),
+                    started, ended = Stamp() });
+
+                // This timer is independent of the free-space checks.
+                if (settings.ForceDiskFlush || files % 256 == 0 || manifestWatch.ElapsedMilliseconds >= 250)
+                {
+                    manifest.Flush();
+                    if (settings.ForceDiskFlush) manifestStream.Flush(true);
+                    manifestWatch.Restart();
+                }
                 progress?.Invoke(new(files, bytes));
             }
+
             token.ThrowIfCancellationRequested();
-            Record(manifest, new { type = "footer", status = "complete", files, bytes, ended = Stamp(), elapsedMs = watch.ElapsedMilliseconds });
+            Record(manifest, new { type = "footer", status = "complete", files, bytes,
+                ended = Stamp(), elapsedMs = watch.ElapsedMilliseconds });
             manifest.Flush();
-            if (settings.ForceDiskFlush) ((FileStream)manifest.BaseStream).Flush(true);
+            if (settings.ForceDiskFlush) manifestStream.Flush(true);
+            return manifestPath;
         }
         catch (Exception ex)
         {
-            try { Record(manifest, new { type = "footer", status = "incomplete", files, bytes, ended = Stamp(), elapsedMs = watch.ElapsedMilliseconds, error = ex.ToString() }); manifest.Flush(); } catch { }
+            try
+            {
+                Record(manifest, new { type = "footer", status = "incomplete", files, bytes,
+                    ended = Stamp(), elapsedMs = watch.ElapsedMilliseconds, error = ex.ToString() });
+                manifest.Flush();
+                if (settings.ForceDiskFlush) manifestStream.Flush(true);
+            }
+            catch { }
             throw;
         }
     }
