@@ -1,0 +1,1 @@
+{"output":"C:\\TDG-test-new","seed":42,"groups":[{"count":100,"min":128,"max":4096,"content":"Random","tree":"Branch","unicode":true},{"count":3,"min":4096,"max":4096,"content":"Mixed","tree":"Deep","boundary":true}]}
