@@ -149,13 +149,6 @@ public static class Generator
     public static bool HasWriteRoom(long available, long nextWrite, long reserve) =>
         available >= nextWrite && available - nextWrite >= reserve;
 
-    static void EnsureWriteRoom(Func<long> availableSpace, long nextWrite, long reserve)
-    {
-        long available = availableSpace();
-        if (!HasWriteRoom(available, nextWrite, reserve))
-            throw new SpaceException(available, checked(nextWrite + reserve));
-    }
-
     // AES-256 ECB over explicit 128-bit counter blocks implements CTR.
     // Key = SHA256(seed LE64 || group LE32 || index LE64).
     // Counter = block index LE64 || zero LE64. No cryptographic security claim.

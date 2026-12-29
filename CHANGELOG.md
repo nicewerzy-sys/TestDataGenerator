@@ -1,7 +1,6 @@
 # Changelog
 
 ## 0.1.0-dev.4 — 2026-12-29
-- Correct MutexAcl namespace import; Windows build verification pending.
 - Fix manifest batching: independent manifest timer; free-space monitoring no longer controls flush cadence. Default flush every 256 records or 250 ms; forced mode flushes each completed file.
 - Add JSONL recovery reader: complete newline-terminated records are parsed; a torn final unterminated record is ignored; malformed complete records fail loudly.
 - Move manifests out of the generated dataset to a configurable per-user manifest directory under LocalApplicationData by default.
@@ -12,7 +11,7 @@
 - Add configurable ManifestDirectory to INI and persist manifests outside the tested target volume by default.
 - Add english.lng resource and line-numbered validation; use Cancelled key and report user-facing errors without stack traces.
 - Add cross-process mutex, INI/LNG corruption, runtime space guard (mid-job abort in safe mode and monitored continuation in explicit disk-full mode), manifest truncation and process-kill tests.
-- Windows CI compile succeeded after ACL namespace correction; smoke harness initially exposed a top-level return-path compile error, now corrected. Smoke caught a missing malformed-LNG test fixture line; fixture corrected. Full smoke result pending. No large-scale manual testing yet. The CI smoke includes a real child-process kill, a cross-process mutex probe, torn JSONL-tail recovery, malformed INI/LNG and runtime free-space predicate checks.
+- Initial CI runs caught and fixed a MutexAcl namespace error, a smoke-harness return-path error and an incomplete LNG test fixture. Latest Windows and Ubuntu CI passed on commit 264b588 with 0 build warnings/errors; smoke passed on both platforms, including child-process termination, cross-process mutex, torn JSONL recovery, malformed INI/LNG, safe-mode mid-job abort and explicit disk-full monitored continuation. Elevated/cross-session Windows behavior and HDD forced-flush performance still require manual verification; no large-scale testing yet.
 
 ## 0.1.0-dev.3 — 2026-12-29
 - Shared INI with atomic replacement, safe defaults and strict validation; snapshot settings and CLI arguments in manifest.
