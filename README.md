@@ -19,6 +19,10 @@ The `0.1.0-dev.5` source baseline is intentionally frozen. No generator source c
 
 The home benchmark tested four physical storage devices. Ten manifests passed individual checks; equivalent five-run 10k and four-run 100k manifest groups matched exactly by relative path, size and recorded SHA-256. See the full report for evidence boundaries and caveats.
 
+## Usage guide
+
+See [`docs/USAGE.md`](docs/USAGE.md) for standalone CLI usage, JSON scenarios, deployment, exit codes and a [PowerShell 5.1 wrapper](examples/Generate-Dataset.ps1).
+
 ## Build and run
 
 Requires the .NET 8 SDK.
